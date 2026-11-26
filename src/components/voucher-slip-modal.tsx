@@ -147,7 +147,7 @@ export function VoucherSlipModal({ isOpen = true, onClose, voucher, initialFullP
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto print:p-0 print:bg-white print:static">
+    <div className="voucher-print-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto print:p-0 print:bg-white print:static">
       <div
         className={`relative w-full bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden transition-all duration-200 print:shadow-none print:border-none print:my-0 ${
           isFullPage ? "max-w-6xl my-4 min-h-[92vh]" : "max-w-3xl my-8"
@@ -196,7 +196,7 @@ export function VoucherSlipModal({ isOpen = true, onClose, voucher, initialFullP
         </div>
 
         {/* Printable Voucher Paper Slip Body */}
-        <div className="p-8 space-y-6 text-slate-900 bg-white" id="voucher-printable-area">
+        <div className="print-form-body p-8 space-y-6 text-slate-900 bg-white" id="voucher-printable-area">
           {/* Estate Letterhead Header */}
           <div className="border-b-2 border-emerald-800 pb-5">
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">

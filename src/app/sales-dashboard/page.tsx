@@ -79,24 +79,28 @@ export default function SalesDashboardPage() {
       {/* Top 4 KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
+          variant="emerald"
           title="Total Harvest Revenue"
           value={`₹${kpis.totalRevenue.toLocaleString()}`}
-          icon={<DollarSign className="w-5 h-5 text-[#174D3C]" />}
+          icon={<DollarSign className="w-5 h-5" />}
         />
         <StatCard
+          variant="blue"
           title="Total Sales Invoices"
           value={`${kpis.totalInvoices}`}
-          icon={<Layers className="w-5 h-5 text-blue-600" />}
+          icon={<Layers className="w-5 h-5" />}
         />
         <StatCard
+          variant="violet"
           title="Average Order Value"
           value={`₹${kpis.avgOrderValue.toLocaleString()}`}
-          icon={<TrendingUp className="w-5 h-5 text-emerald-600" />}
+          icon={<TrendingUp className="w-5 h-5" />}
         />
         <StatCard
+          variant="amber"
           title="Top Estate Produce"
           value={kpis.topProduct}
-          icon={<Award className="w-5 h-5 text-amber-600" />}
+          icon={<Award className="w-5 h-5" />}
         />
       </div>
 

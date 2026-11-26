@@ -85,18 +85,21 @@ export default function GodownMovementsPage() {
       {/* Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <StatCard
+          variant="blue"
           title="Total Movements"
           value={movements.length}
           subtitle="All transactions logged"
           icon={History}
         />
         <StatCard
+          variant="emerald"
           title="Inward Receipts"
           value={inwardCount}
           subtitle="From purchases & inward logs"
           icon={ArrowDownLeft}
         />
         <StatCard
+          variant="cyan"
           title="Menu Dispatches"
           value={outwardCount}
           subtitle="Issued to operational modules"

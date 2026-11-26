@@ -11,6 +11,7 @@ import {
 import { errorMessage as getErrorMessage } from "@/lib/errors";
 import { WageRecord } from "@/lib/hr-data";
 import { PageContainer } from "@/components/ui/page-container";
+import { PrintDocument, PrintTable, printAmount } from "@/components/reports/print-document";
 import { PageHeader } from "@/components/ui/page-header";
 import { ContentCard } from "@/components/ui/content-card";
 import { StatCard } from "@/components/ui/stat-card";
@@ -183,7 +184,19 @@ export default function SalaryCalculatePage() {
   const totalNet = wages.reduce((acc, w) => acc + Number(w.netSalary || 0), 0);
 
   return (
-    <PageContainer>
+    <PageContainer className="print-report-page">
+      <PrintDocument title="Payroll Register" metadata={[["Period", `${monthNames[month - 1]} ${year}`], ["Employees", wages.length]]} landscape>
+        <PrintTable
+          headers={["Employee", "Designation", "Wage Rate (INR)", "Days Present / Working", "Gross (INR)", "Bonus (INR)", "Deductions (INR)", "Net Pay (INR)", "Status"]}
+          numeric={[2, 3, 4, 5, 6, 7]}
+          rows={wages.map((wage) => ({
+            id: wage.id,
+            cells: [wage.employeeName, wage.roleName, printAmount(wage.wageRate), `${wage.presentDays} / ${wage.workingDays}`,
+              ...[wage.grossSalary, wage.bonus, wage.deductions, wage.netSalary].map((value) => printAmount(value || 0)), wage.status],
+          }))}
+          totals={["Payroll Totals", "", "", "", ...[totalGross, totalBonus, totalDeductions, totalNet].map(printAmount), ""]}
+        />
+      </PrintDocument>
       <PageHeader
         title="Salary & Wages Engine"
         breadcrumbs={[
@@ -196,7 +209,7 @@ export default function SalaryCalculatePage() {
             onClick={() => window.print()}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-[#F8FAFC] border border-[#E2E8F0] text-[#111827] text-xs font-medium rounded-lg transition-colors shadow-2xs"
           >
-            <Printer className="w-3.5 h-3.5 text-[#64748B]" /> Print Payslips
+            <Printer className="w-3.5 h-3.5 text-[#64748B]" /> Print Payroll Register
           </button>
         }
       />
@@ -221,23 +234,27 @@ export default function SalaryCalculatePage() {
       {/* KPI Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <StatCard
+          variant="violet"
           title="Gross Payroll"
           value={`₹${totalGross.toLocaleString()}`}
           subtitle={`${wages.length} calculated payslips`}
           icon={DollarSign}
         />
         <StatCard
+          variant="emerald"
           title="Total Bonuses"
           value={`₹${totalBonus.toLocaleString()}`}
           subtitle="Incentives added"
           isPositive={true}
         />
         <StatCard
+          variant="rose"
           title="Total Deductions"
           value={`₹${totalDeductions.toLocaleString()}`}
           subtitle="Advances & penalties"
         />
         <StatCard
+          variant="blue"
           title="Net Payable Sum"
           value={`₹${totalNet.toLocaleString()}`}
           subtitle="Total disbursement"

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ConsolidatedReportData } from "@/lib/consolidated-report-data";
 import { CropCycleItem, PlotItem } from "@/lib/db-storage";
 import { PageContainer } from "@/components/layout/page-container";
+import { PrintDocument, PrintTable, printAmount, printPeriod } from "@/components/reports/print-document";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatCard } from "@/components/ui/stat-card";
 import { ContentCard } from "@/components/ui/content-card";
@@ -23,6 +24,101 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
+type ReportTab = "ledger" | "crop_pnl" | "workforce" | "machinery" | "daily_ops";
+
+function ConsolidatedPrint({ report, tab, plotName, cropName }: {
+  report: ConsolidatedReportData;
+  tab: ReportTab;
+  plotName?: string;
+  cropName?: string;
+}) {
+  const { filters, kpis, sections } = report;
+  let reportTable;
+  switch (tab) {
+    case "crop_pnl":
+      reportTable = {
+        title: "Crop Cycle Profit & Loss",
+        headers: ["Plot", "Crop", "Status", "Income (INR)", "Expenses (INR)", "Net (INR)"],
+        numeric: [3, 4, 5],
+        rows: sections.cropFinancials.cyclesBreakdown.map((row) => ({
+          id: row.cycleId, cells: [row.plotName, row.cropName, row.status, ...[row.income, row.expenses, row.net].map(printAmount)],
+        })),
+        totals: ["Total", "", "", ...[sections.cropFinancials.totalIncome, sections.cropFinancials.totalExpenses, sections.cropFinancials.netProfitLoss].map(printAmount)],
+      };
+      break;
+    case "workforce":
+      reportTable = {
+        title: "Workforce & Wages",
+        headers: ["Worker", "Days Present", "Wages (INR)", "Paid (INR)", "Balance (INR)", "Status"],
+        numeric: [1, 2, 3, 4],
+        rows: sections.workforceWages.workerSummary.map((row) => ({
+          id: row.workerId, cells: [row.workerName, row.daysPresent, printAmount(row.wagesComputed), printAmount(row.wagesPaid),
+            printAmount(Math.max(0, row.wagesComputed - row.wagesPaid)), row.status],
+        })),
+        totals: ["Total", sections.workforceWages.attendancePresentDays,
+          ...[sections.workforceWages.totalWagesComputed, sections.workforceWages.totalWagesPaid, sections.workforceWages.unpaidWages].map(printAmount), ""],
+      };
+      break;
+    case "machinery":
+      reportTable = {
+        title: "Machinery & Fleet Utilization",
+        headers: ["Equipment", "Type", "Hours Worked", "Operating Cost (INR)"],
+        numeric: [2, 3],
+        rows: sections.machineryUsage.machinesBreakdown.map((row) => ({
+          id: row.machineName, cells: [row.machineName, row.type, row.hours, printAmount(row.cost)],
+        })),
+        totals: ["Total", "", sections.machineryUsage.totalHours, printAmount(kpis.machineryOperatingCost)],
+      };
+      break;
+    case "daily_ops":
+      reportTable = {
+        title: "Unfinished Daily Work",
+        headers: ["Date", "Plot", "Activity", "Reason"],
+        rows: sections.dailyLogs.notDoneActivities.map((row, index) => ({
+          id: String(index), cells: [row.date, row.plotName, row.activity, row.reason],
+        })),
+        empty: "All scheduled activities were completed.",
+      };
+      break;
+    default:
+      reportTable = {
+        title: "Chronological Estate Ledger",
+        headers: ["Date", "Stream", "Plot / Location", "Crop / Project", "Category / Status", "Description", "Debit (INR)", "Credit (INR)"],
+        numeric: [6, 7],
+        rows: report.ledger.map((row, index) => ({
+          id: `${row.id}:${index}`,
+          cells: [row.date, row.stream.replaceAll("_", " "), row.plotName, row.cropName, row.categoryOrStatus, row.description, printAmount(row.debitExpense), printAmount(row.creditIncome)],
+        })),
+        totals: ["Ledger Totals", "", "", "", "", "", ...(["debitExpense", "creditIncome"] as const).map((column) =>
+          printAmount(report.ledger.reduce((total, row) => total + row[column], 0)),
+        )],
+      };
+  }
+
+  return (
+    <PrintDocument
+      title="Consolidated Estate Master Report"
+      metadata={[
+        ["Period", printPeriod(filters.startDate, filters.endDate)],
+        ["Plot", plotName ?? (filters.plotId || "All plots")],
+        ["Crop Cycle", cropName ?? (filters.cropCycleId || "All crop cycles")],
+      ]}
+      landscape
+    >
+      <PrintTable
+        title="Report Summary"
+        headers={["Income (INR)", "Expenses (INR)", "Net Profit / Loss (INR)", "Completed Work Logs"]}
+        numeric={[0, 1, 2, 3]}
+        rows={[{ id: "summary", cells: [
+          ...[kpis.totalIncome, kpis.totalExpenses, kpis.netProfitLoss].map(printAmount),
+          `${sections.dailyLogs.completedLogs} / ${sections.dailyLogs.totalLogs}`,
+        ] }]}
+      />
+      <PrintTable {...reportTable} />
+    </PrintDocument>
+  );
+}
+
 export default function ConsolidatedReportPage() {
   // Filters
   const [selectedPlot, setSelectedPlot] = useState<string>("");
@@ -35,9 +131,7 @@ export default function ConsolidatedReportPage() {
   const [plots, setPlots] = useState<PlotItem[]>([]);
   const [cropCycles, setCropCycles] = useState<CropCycleItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
-  const [activeTab, setActiveTab] = useState<
-    "ledger" | "crop_pnl" | "workforce" | "machinery" | "daily_ops"
-  >("ledger");
+  const [activeTab, setActiveTab] = useState<ReportTab>("ledger");
 
   const fetchOptions = useCallback(async () => {
     try {
@@ -49,8 +143,8 @@ export default function ConsolidatedReportPage() {
         plotRes.json(),
         cycleRes.json(),
       ]);
-      if (plotData.success) setPlots(plotData.data);
-      if (cycleData.success) setCropCycles(cycleData.data);
+      if (Array.isArray(plotData)) setPlots(plotData);
+      if (Array.isArray(cycleData)) setCropCycles(cycleData);
     } catch (err) {
       console.error(err);
     }
@@ -128,12 +222,20 @@ export default function ConsolidatedReportPage() {
   const kpis = report?.kpis;
 
   return (
-    <PageContainer>
+    <PageContainer className="print-report-page">
+      {report && (
+        <ConsolidatedPrint
+          report={report}
+          tab={activeTab}
+          plotName={plots.find((plot) => plot.id === report.filters.plotId)?.name}
+          cropName={cropCycles.find((cycle) => cycle.id === report.filters.cropCycleId)?.cropName}
+        />
+      )}
       {/* Top Header */}
       <PageHeader
         title="Consolidated Estate Master Report"
         breadcrumbs={[
-          { label: "Financial Reports", href: "/reports" },
+          { label: "Report", href: "/reports" },
           { label: "Consolidated Master" },
         ]}
         actions={
@@ -147,6 +249,7 @@ export default function ConsolidatedReportPage() {
             </button>
             <button
               onClick={handlePrint}
+              disabled={!report || loading}
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#174D3C] hover:bg-[#103C30] text-white shadow-xs transition-colors"
             >
               <FileSpreadsheet className="w-3.5 h-3.5" />
@@ -241,16 +344,19 @@ export default function ConsolidatedReportPage() {
       {kpis && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <StatCard
+            variant="emerald"
             title="Consolidated Income"
             value={`₹${kpis.totalIncome.toLocaleString()}`}
-            icon={<TrendingUp className="w-5 h-5 text-emerald-600" />}
+            icon={<TrendingUp className="w-5 h-5" />}
           />
           <StatCard
+            variant="rose"
             title="Total Consolidated Expenses"
             value={`₹${kpis.totalExpenses.toLocaleString()}`}
-            icon={<TrendingDown className="w-5 h-5 text-rose-600" />}
+            icon={<TrendingDown className="w-5 h-5" />}
           />
           <StatCard
+            variant="blue"
             title="Net Profit / Loss"
             value={`${kpis.isProfitable ? "+" : ""}₹${kpis.netProfitLoss.toLocaleString()}`}
             trend={{
@@ -265,9 +371,10 @@ export default function ConsolidatedReportPage() {
             }
           />
           <StatCard
+            variant="cyan"
             title="Work Activity Completion"
             value={`${kpis.activityCompletionRate}%`}
-            icon={<CheckCircle2 className="w-5 h-5 text-blue-600" />}
+            icon={<CheckCircle2 className="w-5 h-5" />}
           />
         </div>
       )}
@@ -514,19 +621,22 @@ export default function ConsolidatedReportPage() {
         <div className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <StatCard
+              variant="blue"
               title="Total Wages Computed"
               value={`₹${report.sections.workforceWages.totalWagesComputed.toLocaleString()}`}
-              icon={<Users className="w-5 h-5 text-blue-600" />}
+              icon={<Users className="w-5 h-5" />}
             />
             <StatCard
+              variant="emerald"
               title="Total Wages Paid"
               value={`₹${report.sections.workforceWages.totalWagesPaid.toLocaleString()}`}
-              icon={<Check className="w-5 h-5 text-emerald-600" />}
+              icon={<Check className="w-5 h-5" />}
             />
             <StatCard
+              variant="amber"
               title="Outstanding Wage Dues"
               value={`₹${report.sections.workforceWages.unpaidWages.toLocaleString()}`}
-              icon={<AlertTriangle className="w-5 h-5 text-amber-600" />}
+              icon={<AlertTriangle className="w-5 h-5" />}
             />
           </div>
 
@@ -620,14 +730,16 @@ export default function ConsolidatedReportPage() {
         <div className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <StatCard
+              variant="cyan"
               title="Daily Work Logs"
               value={`${report.sections.dailyLogs.completedLogs} / ${report.sections.dailyLogs.totalLogs}`}
-              icon={<CheckCircle2 className="w-5 h-5 text-emerald-600" />}
+              icon={<CheckCircle2 className="w-5 h-5" />}
             />
             <StatCard
+              variant="amber"
               title="Unfinished Activities"
               value={`${report.sections.dailyLogs.notDoneActivities.length}`}
-              icon={<AlertTriangle className="w-5 h-5 text-amber-600" />}
+              icon={<AlertTriangle className="w-5 h-5" />}
             />
           </div>
 

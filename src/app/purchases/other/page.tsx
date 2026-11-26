@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { errorMessage as getErrorMessage } from "@/lib/errors";
 import { PageContainer } from "@/components/layout/page-container";
+import { PrintDocument, PrintTable, printAmount, printPeriod } from "@/components/reports/print-document";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatCard } from "@/components/ui/stat-card";
 import { ContentCard } from "@/components/ui/content-card";
@@ -352,7 +353,18 @@ export default function OtherPurchasesVoucherPage() {
   ).length;
 
   return (
-    <PageContainer>
+    <PageContainer className="print-report-page">
+      <PrintDocument title="Other Operational Purchase Register" metadata={[["Period", printPeriod(startDate, endDate)], ["Vouchers", filteredLogs.length]]} landscape>
+        <PrintTable
+          headers={["Date", "Supplier / Payee", "Bill Number", "Ledger", "Quantity", "Unit", "Amount (INR)"]}
+          numeric={[4, 6]}
+          rows={filteredLogs.map((item) => ({
+            id: item.id,
+            cells: [item.voucherDate, item.supplierName, item.billNo, item.particularName, item.quantity, item.unitName, printAmount(Number(item.amount) || 0)],
+          }))}
+          totals={["Total Outflow", "", "", "", "", "", printAmount(totalAmountSum)]}
+        />
+      </PrintDocument>
       {/* Top Header */}
       <PageHeader
         title="Other Operational Purchases"
@@ -392,18 +404,21 @@ export default function OtherPurchasesVoucherPage() {
       {/* KPI Stats Overview */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
+          variant="rose"
           title="Total Other Outflow"
           value={`₹${logs
             .reduce((acc, l) => acc + (Number(l.amount) || 0), 0)
             .toLocaleString()}`}
-          icon={<DollarSign className="w-5 h-5 text-[#174D3C]" />}
+          icon={<DollarSign className="w-5 h-5" />}
         />
         <StatCard
+          variant="blue"
           title="Active Ledgers / Heads"
           value={`${distinctLedgersCount} Heads`}
-          icon={<Layers className="w-5 h-5 text-blue-600" />}
+          icon={<Layers className="w-5 h-5" />}
         />
         <StatCard
+          variant="violet"
           title="Avg. Voucher Amount"
           value={`₹${logs.length > 0
             ? Math.round(
@@ -414,12 +429,13 @@ export default function OtherPurchasesVoucherPage() {
             ).toLocaleString()
             : 0
             }`}
-          icon={<TrendingUp className="w-5 h-5 text-emerald-600" />}
+          icon={<TrendingUp className="w-5 h-5" />}
         />
         <StatCard
+          variant="amber"
           title="Current Query Total"
           value={`₹${totalAmountSum.toLocaleString()}`}
-          icon={<Receipt className="w-5 h-5 text-amber-600" />}
+          icon={<Receipt className="w-5 h-5" />}
         />
       </div>
 

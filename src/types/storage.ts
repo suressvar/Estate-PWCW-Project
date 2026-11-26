@@ -592,6 +592,21 @@ export type ExpenseCategory =
   | "ADMIN"
   | "OTHER";
 
+export const pettyCashPaymentMethods = ["Cash", "Bank Payment", "Petty Cash"] as const;
+export type PettyCashPaymentMethod = typeof pettyCashPaymentMethods[number] | "UPI";
+
+export interface PettyCashVoucher {
+  id: string;
+  kind: "TOP_UP" | "PAYMENT";
+  voucherNo?: string;
+  date: string;
+  paymentMethod?: PettyCashPaymentMethod;
+  amount: number;
+  description: string;
+  party?: string;
+  createdAt: string;
+}
+
 export interface GeneralExpenseItem {
   id: string;
   category: ExpenseCategory;
@@ -604,6 +619,9 @@ export interface GeneralExpenseItem {
   cropName?: string | null;
   paidBy?: string | null;
   receiptRef?: string | null;
+  voucherNo?: string;
+  paymentParty?: string;
+  paymentMethod?: PettyCashPaymentMethod;
   createdAt: string;
   updatedAt: string;
 }
@@ -616,6 +634,7 @@ export interface PettyCashLedgerItem {
   amountOut: number;
   closingBalance: number;
   notes?: string | null;
+  topUpVouchers?: PettyCashVoucher[];
   createdAt: string;
   updatedAt: string;
 }

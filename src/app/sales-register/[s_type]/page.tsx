@@ -150,17 +150,20 @@ export default function SalesRegisterPage() {
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <StatCard
+          variant="emerald"
           title="Filtered Revenue"
           value={`₹${totalRevenue.toLocaleString()}`}
           subtitle="Realized income"
           icon={DollarSign}
         />
         <StatCard
+          variant="cyan"
           title="Total Volume"
           value={`${totalVolume.toLocaleString()} units`}
           subtitle="Cumulative quantity dispatched"
         />
         <StatCard
+          variant="blue"
           title="Dispatches Logged"
           value={`${filtered.length} Entries`}
           subtitle="Total transactions"

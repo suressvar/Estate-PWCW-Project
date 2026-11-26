@@ -147,8 +147,9 @@ export default function DashboardPage() {
         }
       />
 
-      {/* 2. Structured 4-Column KPI Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+
+      {/* 2. Structured 3-Column KPI Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <StatCard
           title="Gross Revenue"
           value={`₹${kpis.totalRevenue.toLocaleString()}`}
@@ -174,16 +175,9 @@ export default function DashboardPage() {
           value={`₹${kpis.netProfit.toLocaleString()}`}
           change={`${operatingMargin}% margin`}
           isPositive={kpis.netProfit >= 0}
-          variant={kpis.netProfit >= 0 ? "emerald" : "rose"}
-          icon={<Activity className="w-4 h-4 text-[#174D3C]" />}
-        />
-
-        <StatCard
-          title="Inventory Reserves"
-          value={`${kpis.currentFertilizerStockKg.toLocaleString()} kg`}
-          badge={`${kpis.currentDieselStockLiters.toLocaleString()} L Diesel`}
-          variant="default"
-          icon={<Warehouse className="w-4 h-4 text-slate-700" />}
+          trendPeriod="Cumulative"
+          variant="blue"
+          icon={<Activity className="w-4 h-4 text-blue-700" />}
         />
       </div>
 
@@ -236,28 +230,28 @@ export default function DashboardPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2">
-            <div className="p-4 rounded-lg bg-slate-50 border border-slate-200/70 space-y-1">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <div className="p-4 rounded-lg bg-emerald-50/70 border border-emerald-200/80 space-y-1">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-emerald-800/85">
                 Operating Inflow
               </span>
-              <p className="text-xl font-bold text-slate-900 tracking-tight">
+              <p className="text-xl font-bold text-emerald-950 tracking-tight">
                 ₹{kpis.totalRevenue.toLocaleString()}
               </p>
-              <p className="text-[11px] text-slate-500">Crop sales and market harvests</p>
+              <p className="text-[11px] text-emerald-700/80">Crop sales and market harvests</p>
             </div>
 
-            <div className="p-4 rounded-lg bg-slate-50 border border-slate-200/70 space-y-1">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <div className="p-4 rounded-lg bg-rose-50/70 border border-rose-200/80 space-y-1">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-rose-800/85">
                 Operating Outflow
               </span>
-              <p className="text-xl font-bold text-slate-900 tracking-tight">
+              <p className="text-xl font-bold text-rose-950 tracking-tight">
                 ₹{kpis.totalExpenses.toLocaleString()}
               </p>
-              <p className="text-[11px] text-slate-500">Labor payroll, fertilizers, diesel & spares</p>
+              <p className="text-[11px] text-rose-700/80">Labor payroll, fertilizers, diesel & spares</p>
             </div>
 
-            <div className="p-4 rounded-lg bg-slate-50 border border-slate-200/70 space-y-1">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <div className="p-4 rounded-lg bg-blue-50/70 border border-blue-200/80 space-y-1">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-blue-800/85">
                 Operating Margin
               </span>
               <p
@@ -267,7 +261,7 @@ export default function DashboardPage() {
               >
                 {operatingMargin}%
               </p>
-              <p className="text-[11px] text-slate-500">Calculated over total recorded revenue</p>
+              <p className="text-[11px] text-blue-700/80">Calculated over total recorded revenue</p>
             </div>
           </div>
         </div>
@@ -289,36 +283,54 @@ export default function DashboardPage() {
               subtitle: "Inventory balance",
               href: "/godown",
               icon: Warehouse,
+              card: "bg-blue-50/45 border-blue-200/80 hover:border-blue-300 hover:bg-blue-50/80",
+              iconBox: "bg-blue-100 text-blue-700 border-blue-200/80 group-hover:bg-blue-600 group-hover:text-white",
+              titleHover: "group-hover:text-blue-700",
             },
             {
               title: "Vouchers",
               subtitle: "Inward invoices",
               href: "/purchases",
               icon: Receipt,
+              card: "bg-violet-50/45 border-violet-200/80 hover:border-violet-300 hover:bg-violet-50/80",
+              iconBox: "bg-violet-100 text-violet-700 border-violet-200/80 group-hover:bg-violet-600 group-hover:text-white",
+              titleHover: "group-hover:text-violet-700",
             },
             {
               title: "Fertilizer",
               subtitle: "Field nutrients",
               href: "/fertilizer",
               icon: FlaskConical,
+              card: "bg-emerald-50/45 border-emerald-200/80 hover:border-emerald-300 hover:bg-emerald-50/80",
+              iconBox: "bg-emerald-100 text-[#174D3C] border-emerald-200/80 group-hover:bg-[#174D3C] group-hover:text-white",
+              titleHover: "group-hover:text-[#174D3C]",
             },
             {
               title: "Diesel Dispense",
               subtitle: "Machinery fuel",
               href: "/diesel",
               icon: Fuel,
+              card: "bg-amber-50/45 border-amber-200/80 hover:border-amber-300 hover:bg-amber-50/80",
+              iconBox: "bg-amber-100 text-amber-700 border-amber-200/80 group-hover:bg-amber-600 group-hover:text-white",
+              titleHover: "group-hover:text-amber-700",
             },
             {
               title: "Machinery Logs",
               subtitle: "Fleet registers",
               href: "/machines",
               icon: Tractor,
+              card: "bg-sky-50/45 border-sky-200/80 hover:border-sky-300 hover:bg-sky-50/80",
+              iconBox: "bg-sky-100 text-sky-700 border-sky-200/80 group-hover:bg-sky-600 group-hover:text-white",
+              titleHover: "group-hover:text-sky-700",
             },
             {
               title: "P&L Reports",
               subtitle: "Statement balances",
               href: "/reports/pnl",
               icon: FileText,
+              card: "bg-rose-50/45 border-rose-200/80 hover:border-rose-300 hover:bg-rose-50/80",
+              iconBox: "bg-rose-100 text-rose-700 border-rose-200/80 group-hover:bg-rose-600 group-hover:text-white",
+              titleHover: "group-hover:text-rose-700",
             },
           ].map((item, idx) => {
             const Icon = item.icon;
@@ -327,13 +339,13 @@ export default function DashboardPage() {
                 key={idx}
                 href={item.href}
                 prefetch={false}
-                className="bg-white p-3.5 rounded-xl border border-slate-200/90 hover:border-slate-300 hover:shadow-xs transition-all duration-150 flex flex-col justify-between group"
+                className={`p-3.5 rounded-xl border hover:shadow-xs transition-all duration-150 flex flex-col justify-between group ${item.card}`}
               >
-                <div className="w-8 h-8 rounded-lg bg-[#EAF3EE] text-[#174D3C] flex items-center justify-center border border-[#16805D]/15 group-hover:bg-[#174D3C] group-hover:text-white transition-colors">
+                <div className={`w-8 h-8 rounded-lg flex items-center justify-center border transition-colors ${item.iconBox}`}>
                   <Icon className="w-4 h-4" />
                 </div>
                 <div className="mt-3">
-                  <p className="text-xs font-semibold text-slate-900 group-hover:text-[#174D3C] transition-colors">
+                  <p className={`text-xs font-semibold text-slate-900 transition-colors ${item.titleHover}`}>
                     {item.title}
                   </p>
                   <p className="text-[11px] text-slate-500 mt-0.5">{item.subtitle}</p>
@@ -490,13 +502,13 @@ export default function DashboardPage() {
         {activeDrillData ? (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {/* Fertilizer Applications */}
-            <div className="p-3.5 bg-slate-50/70 rounded-lg border border-slate-200/80 space-y-2">
-              <div className="flex items-center justify-between border-b border-slate-200/60 pb-2">
-                <span className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
+            <div className="p-3.5 bg-emerald-50/55 rounded-lg border border-emerald-200/80 space-y-2">
+              <div className="flex items-center justify-between border-b border-emerald-200/60 pb-2">
+                <span className="text-xs font-semibold text-emerald-950 flex items-center gap-1.5">
                   <FlaskConical className="w-3.5 h-3.5 text-[#16805D]" />
                   Fertilizer Applications
                 </span>
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-700">
+                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-[#174D3C]">
                   {activeDrillData.fertilizer.length}
                 </span>
               </div>
@@ -508,7 +520,7 @@ export default function DashboardPage() {
                   {activeDrillData.fertilizer.map((f) => (
                     <div
                       key={f.id}
-                      className="p-2 bg-white rounded border border-slate-200/70 text-slate-700 text-xs space-y-0.5 shadow-2xs"
+                      className="p-2 bg-white rounded border border-emerald-200/70 text-slate-700 text-xs space-y-0.5 shadow-2xs"
                     >
                       <div className="font-semibold text-slate-900">{f.fertilizerName}</div>
                       <div className="flex items-center justify-between text-[11px] text-slate-500">
@@ -524,13 +536,13 @@ export default function DashboardPage() {
             </div>
 
             {/* Labor Logs */}
-            <div className="p-3.5 bg-slate-50/70 rounded-lg border border-slate-200/80 space-y-2">
-              <div className="flex items-center justify-between border-b border-slate-200/60 pb-2">
-                <span className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
+            <div className="p-3.5 bg-violet-50/55 rounded-lg border border-violet-200/80 space-y-2">
+              <div className="flex items-center justify-between border-b border-violet-200/60 pb-2">
+                <span className="text-xs font-semibold text-violet-950 flex items-center gap-1.5">
                   <Users className="w-3.5 h-3.5 text-violet-600" />
                   Labor & Manpower
                 </span>
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-700">
+                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-violet-100 text-violet-700">
                   {activeDrillData.labor.length}
                 </span>
               </div>
@@ -542,14 +554,14 @@ export default function DashboardPage() {
                   {activeDrillData.labor.map((l) => (
                     <div
                       key={l.id}
-                      className="p-2 bg-white rounded border border-slate-200/70 text-slate-700 text-xs space-y-0.5 shadow-2xs"
+                      className="p-2 bg-white rounded border border-violet-200/70 text-slate-700 text-xs space-y-0.5 shadow-2xs"
                     >
                       <div className="font-semibold text-slate-900">
                         {l.menCount} Men + {l.womenCount} Women
                       </div>
                       <div className="flex items-center justify-between text-[11px] text-slate-500">
                         <span>{l.date}</span>
-                        <span className="font-medium text-slate-700">Payout: ₹{l.totalCost}</span>
+                        <span className="font-medium text-violet-700">Payout: ₹{l.totalCost}</span>
                       </div>
                     </div>
                   ))}
@@ -558,13 +570,13 @@ export default function DashboardPage() {
             </div>
 
             {/* Sales & Yields */}
-            <div className="p-3.5 bg-slate-50/70 rounded-lg border border-slate-200/80 space-y-2">
-              <div className="flex items-center justify-between border-b border-slate-200/60 pb-2">
-                <span className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
+            <div className="p-3.5 bg-amber-50/55 rounded-lg border border-amber-200/80 space-y-2">
+              <div className="flex items-center justify-between border-b border-amber-200/60 pb-2">
+                <span className="text-xs font-semibold text-amber-950 flex items-center gap-1.5">
                   <DollarSign className="w-3.5 h-3.5 text-amber-600" />
                   Sales & Harvest
                 </span>
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-700">
+                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">
                   {activeDrillData.sales.length}
                 </span>
               </div>
@@ -576,7 +588,7 @@ export default function DashboardPage() {
                   {activeDrillData.sales.map((s) => (
                     <div
                       key={s.id}
-                      className="p-2 bg-white rounded border border-slate-200/70 text-slate-700 text-xs space-y-0.5 shadow-2xs"
+                      className="p-2 bg-white rounded border border-amber-200/70 text-slate-700 text-xs space-y-0.5 shadow-2xs"
                     >
                       <div className="font-semibold text-slate-900">Harvest: {s.quantityKg} kg</div>
                       <div className="flex items-center justify-between text-[11px] text-slate-500">

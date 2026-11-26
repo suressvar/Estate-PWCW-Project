@@ -53,7 +53,7 @@ describe('master daily sheet across extracted sections', () => {
     change('master-machine-hours', '2');
     change('master-purchase-desc', 'Irrigation connectors');
     change('master-purchase-cost', '250');
-    fireEvent.click(screen.getByRole('button', { name: 'Save & Dispatch to All Menus' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save Daily Log' }));
     await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1));
     const db = getDatabase();
     expect(db.laborLogs[0]).toMatchObject({ menCount: 2, womenCount: 1, workingHours: 4, totalCost: 850 });
@@ -61,8 +61,8 @@ describe('master daily sheet across extracted sections', () => {
     expect(db.machineryLogs[0]).toMatchObject({ machineName: 'John Deere Tractor', runningHours: 2, dieselConsumedLiters: 9 });
     expect(db.generalPurchaseLogs[0]).toMatchObject({ description: 'Irrigation connectors', cost: 250 });
     expect(db.dailyLogs![0]).toMatchObject({ plotId: records.plot.id, date: records.date });
-    expect(screen.getByText('Daily Sheet Successfully Dispatched!')).toBeDefined();
-    fireEvent.click(screen.getByTitle('Clear and reset sheet fields'));
+    expect(screen.getByRole('heading', { name: 'Daily log saved' })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear fields' }));
     expect(input('master-men-count').value).toBe('');
     expect(input('master-machine-hours').value).toBe('');
     expect(input('master-purchase-desc').value).toBe('');
@@ -78,12 +78,12 @@ describe('master daily sheet across extracted sections', () => {
       init?.method === 'POST'
         ? Response.json({ error: 'Dispatch rejected for verification' }, { status: 400 })
         : requestApi(String(url)));
-    fireEvent.click(screen.getByRole('button', { name: 'Save & Dispatch to All Menus' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save Daily Log' }));
     await screen.findByText('Dispatch rejected for verification');
     expect(input('master-purchase-desc').value).toBe('Keep this purchase');
     expect(input('master-purchase-cost').value).toBe('250');
     expect(onSuccess).not.toHaveBeenCalled();
     expect(getDatabase().generalPurchaseLogs).toEqual([]);
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Save & Dispatch to All Menus' }).disabled).toBe(false);
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Save Daily Log' }).disabled).toBe(false);
   });
 });

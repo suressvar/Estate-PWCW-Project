@@ -172,18 +172,21 @@ export default function LeaveManagementPage() {
       {/* KPI Row */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <StatCard
+          variant="amber"
           title="Sanctioned Leave Days"
           value={`${totalLeaveDays} Days`}
           subtitle="Cumulative duration"
           icon={Calendar}
         />
         <StatCard
+          variant="emerald"
           title="Approved Requests"
           value={leaves.filter((l) => l.status === "APPROVED").length}
           subtitle="Sanctioned applications"
           isPositive={true}
         />
         <StatCard
+          variant="blue"
           title="Registered Personnel"
           value={employees.length}
           subtitle="Total workforce strength"

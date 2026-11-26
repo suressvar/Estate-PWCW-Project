@@ -184,7 +184,7 @@ export default function SalesInvoicePage() {
       {/* ========================================================================= */}
       {/* OFFICIAL PRINTABLE SALES INVOICE (PICTURE 2) */}
       {/* ========================================================================= */}
-      <div className="bg-white p-8 sm:p-12 rounded-2xl border border-slate-200 shadow-sm print:shadow-none print:border-none print:p-0 print:m-0 space-y-6 text-slate-800 text-xs font-sans">
+      <div className="print-form-body bg-white p-8 sm:p-12 rounded-2xl border border-slate-200 shadow-sm print:shadow-none print:border-none print:p-0 print:m-0 space-y-6 text-slate-800 text-xs font-sans">
         {/* Document Title (Picture 2) */}
         <div className="text-center pb-2">
           <h1 className="text-base font-black tracking-widest text-slate-900 uppercase">

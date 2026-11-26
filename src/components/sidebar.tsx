@@ -80,13 +80,6 @@ export const navItems: NavItem[] = [
     ],
   },
   {
-    title: "Expenses & Cash",
-    icon: Wallet,
-    children: [
-      { title: "Expenses & Petty Cash", href: "/expenses", icon: Wallet },
-    ],
-  },
-  {
     title: "Chart of Accounts",
     icon: FolderTree,
     children: [
@@ -101,6 +94,7 @@ export const navItems: NavItem[] = [
     children: [
       { title: "Voucher Entry", href: "/purchases", icon: ReceiptText },
       { title: "Voucher Register", href: "/purchases/register", icon: BookOpen },
+      { title: "Petty Cash", href: "/purchases/petty-cash", icon: Wallet },
       { title: "Retailers / Suppliers", href: "/purchases/retailers", icon: Store },
     ],
   },
@@ -133,12 +127,14 @@ export const navItems: NavItem[] = [
     ],
   },
   {
-    title: "Financial Reports",
+    title: "Report",
     icon: BarChart3,
     children: [
       { title: "Consolidated Master Report", href: "/reports/consolidated", icon: ClipboardList },
       { title: "Profit & Loss (P&L)", href: "/reports/pnl", icon: FileText },
       { title: "Estate Crop Analytics", href: "/reports", icon: BarChart3 },
+      { title: "Plot Crop", href: "/reports/plot-crop", icon: Sprout },
+      { title: "Inventory", href: "/reports/inventory", icon: Boxes },
     ],
   },
   { title: "Users & Roles", href: "/users", icon: ShieldCheck },

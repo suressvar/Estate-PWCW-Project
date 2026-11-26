@@ -150,25 +150,25 @@ export default function ExpensesAndPettyCashPage() {
         <StatCard
           title="Total Farm Expenses"
           value={`₹${(expenseSummary?.totalExpenses || 0).toLocaleString()}`}
-          icon={<Receipt className="w-4 h-4 text-[#16805D]" />}
-          variant="emerald"
+          icon={<Receipt className="w-4 h-4" />}
+          variant="rose"
         />
         <StatCard
           title="Petty Cash Outflow"
           value={`₹${(expenseSummary?.pettyCashExpensesTotal || 0).toLocaleString()}`}
-          icon={<TrendingDown className="w-4 h-4 text-amber-600" />}
+          icon={<TrendingDown className="w-4 h-4" />}
           variant="amber"
         />
         <StatCard
           title="General Overheads"
           value={`₹${(expenseSummary?.generalExpensesTotal || 0).toLocaleString()}`}
-          icon={<DollarSign className="w-4 h-4 text-blue-600" />}
+          icon={<DollarSign className="w-4 h-4" />}
           variant="blue"
         />
         <StatCard
           title="Allocated to Crops"
           value={`₹${(expenseSummary?.taggedToCropCyclesTotal || 0).toLocaleString()}`}
-          icon={<Sprout className="w-4 h-4 text-purple-600" />}
+          icon={<Sprout className="w-4 h-4" />}
           variant="violet"
         />
       </div>

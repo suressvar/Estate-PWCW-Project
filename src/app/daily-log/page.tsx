@@ -2,9 +2,9 @@
 
 import { errorMessage as getErrorMessage } from "@/lib/errors";
 import { MasterDailySheet } from "@/components/daily-log/master-daily-sheet";
+import { ACTIVITY_TYPES } from "@/components/daily-log/master-sheet/options";
 import { ActivityType, DailyLogItem } from "@/lib/db-storage";
 import { PageContainer } from "@/components/layout/page-container";
-import { PageHeader } from "@/components/layout/page-header";
 import { ContentCard } from "@/components/ui/content-card";
 import {
   AlertCircle,
@@ -20,25 +20,13 @@ import {
   Plus,
   RefreshCw,
   RotateCcw,
-    Trash2,
+  Trash2,
   Users,
   X,
 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import React, { Suspense, useCallback, useEffect, useState } from "react";
-
-const ACTIVITY_TYPES: { label: string; value: ActivityType }[] = [
-  { label: "Irrigation & Water", value: "IRRIGATION" },
-  { label: "Weeding & Cleaning", value: "WEEDING" },
-  { label: "Fertilizer Application", value: "FERTILIZER_APPLICATION" },
-  { label: "Spraying & Pest Control", value: "SPRAYING" },
-  { label: "Harvesting & Picking", value: "HARVESTING" },
-  { label: "Sowing & Planting", value: "SOWING" },
-  { label: "Land Preparation", value: "LAND_PREPARATION" },
-  { label: "Pruning & Tying", value: "PRUNING" },
-  { label: "Machinery Maintenance", value: "MAINTENANCE" },
-  { label: "Other / Custom Activity", value: "OTHER" },
-];
+import "./daily-log.css";
 
 function getTodayString(): string {
   const d = new Date();
@@ -403,11 +391,12 @@ function DailyLogContent() {
   const currentPlot = plots.find((p) => p.id === selectedPlotId);
 
   return (
-    <PageContainer>
+    <PageContainer maxWidth="7xl" className="daily-work-log">
       {/* Alert feedback notification */}
       {actionMessage && (
         <div
           id="action-feedback-alert"
+          role={actionMessage.type === "error" ? "alert" : "status"}
           className={`p-4 rounded-xl flex items-center justify-between border shadow-xs transition-all ${
             actionMessage.type === "success"
               ? "bg-[#EAF3EE] text-[#174D3C] border-[#174D3C]/20"
@@ -424,6 +413,7 @@ function DailyLogContent() {
           </div>
           <button
             onClick={() => setActionMessage(null)}
+            aria-label="Dismiss notification"
             className="p-1 rounded-lg hover:bg-black/5 text-slate-500"
           >
             <X className="w-4 h-4" />
@@ -431,170 +421,118 @@ function DailyLogContent() {
         </div>
       )}
 
-      {/* Page Header */}
-      <PageHeader
-        title="Daily Work Tracking & Operations"
-        description="Comprehensive day book logging field tasks, workforce attendance, machinery running hours, and operational material issues."
-        breadcrumbs={[
-          { label: "Operations", href: "/daily-log" },
-          { label: "Daily Work Log" },
-        ]}
-        actions={
+      <header className="relative overflow-hidden rounded-2xl border border-[#245748] bg-[#143e32] px-5 py-6 text-white sm:px-7 sm:py-7">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-56 size-96 rotate-12 rounded-[40%] border border-white/10 shadow-[0_0_0_22px_rgba(255,255,255,0.04),0_0_0_44px_rgba(255,255,255,0.03)]" />
+        <div className="relative flex flex-wrap items-end justify-between gap-5">
+          <div>
+            <p className="mb-2 text-xs font-semibold tracking-[0.15em] text-emerald-200">PWCW FIELD OPERATIONS</p>
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Daily Work Tracking</h1>
+            <p className="mt-2 max-w-lg text-sm leading-relaxed text-emerald-50/85">
+              Record field work, water use, labour, and crop operations for each plot.
+            </p>
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
-              id="toggle-master-sheet-btn"
-              onClick={() =>
-                setActiveView(activeView === "sheet" ? "tasks" : "sheet")
-              }
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 shadow-xs transition-colors"
-              title="Toggle between All-in-One Master Sheet and Plot Activity Board"
-            >
-              <FileSpreadsheet className="w-3.5 h-3.5 text-[#174D3C]" />
-              <span>
-                {activeView === "sheet"
-                  ? "Switch to Plot Board"
-                  : "Open Master Daily Sheet"}
-              </span>
-            </button>
-
-            <button
               id="run-carry-forward-btn"
+              type="button"
               onClick={handleRunCarryForward}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 shadow-xs transition-colors"
-              title="End-of-day rollover: flags past pending as Not Done and carries forward to next day"
+              className="daily-focus inline-flex min-h-10 items-center gap-2 rounded-lg border border-white/35 px-3 font-semibold text-sm hover:bg-white/10"
             >
-              <RotateCcw className="w-3.5 h-3.5 text-blue-600" />
-              <span>Run Carry Forward</span>
+              <RotateCcw aria-hidden="true" className="size-4" />
+              Carry Forward
             </button>
-
             <button
               id="add-activity-btn"
-              onClick={() => setIsAddModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#174D3C] hover:bg-[#103C30] text-white shadow-xs transition-colors"
+              type="button"
+              disabled={!currentPlot}
+              onClick={() => {
+                setActiveView("tasks");
+                setIsAddModalOpen(true);
+              }}
+              className="daily-focus inline-flex min-h-10 items-center gap-2 rounded-lg bg-emerald-100 px-3.5 font-semibold text-sm text-[#143e32] hover:bg-white disabled:opacity-50"
             >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Add Activity</span>
+              <Plus aria-hidden="true" className="size-4" />
+              Add Activity
             </button>
           </div>
-        }
-      />
-
-      {/* Date & Plot Selection Controls Bar */}
-      <div className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs grid grid-cols-1 md:grid-cols-2 gap-3">
-        {/* Date Picker Control */}
-        <div className="flex items-center gap-2 bg-[#F8FAFC] p-1.5 rounded-lg border border-slate-200">
-          <button
-            onClick={() => setSelectedDate(adjustDate(selectedDate, -1))}
-            className="p-1.5 rounded-md hover:bg-white text-slate-600 transition-colors"
-            title="Previous Day"
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
-
-          <div className="relative flex-1 flex items-center gap-2 px-2 py-0.5 bg-white rounded-md border border-slate-200 shadow-xs">
-            <CalendarIcon className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-            <input
-              id="date-picker-input"
-              type="date"
-              value={selectedDate}
-              onChange={(e) => setSelectedDate(e.target.value)}
-              className="w-full bg-transparent text-slate-900 text-xs font-semibold focus:outline-none"
-            />
-          </div>
-
-          <button
-            onClick={() => setSelectedDate(adjustDate(selectedDate, 1))}
-            className="p-1.5 rounded-md hover:bg-white text-slate-600 transition-colors"
-            title="Next Day"
-          >
-            <ChevronRight className="w-4 h-4" />
-          </button>
-
-          <button
-            onClick={() => setSelectedDate(getTodayString())}
-            className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors ${
-              selectedDate === getTodayString()
-                ? "bg-[#174D3C] text-white"
-                : "bg-white border border-slate-200 hover:bg-slate-50 text-slate-700"
-            }`}
-          >
-            Today
-          </button>
         </div>
+      </header>
 
-        {/* Plot Selector Dropdown */}
-        <div className="flex items-center gap-2 bg-[#F8FAFC] p-1.5 rounded-lg border border-slate-200">
-          <div className="w-7 h-7 rounded-md bg-white border border-slate-200 flex items-center justify-center text-[#174D3C] shrink-0 shadow-xs">
-            <MapPin className="w-3.5 h-3.5" />
-          </div>
-          <select
-            id="plot-select"
-            value={selectedPlotId}
-            onChange={(e) => handlePlotChange(e.target.value)}
-            className="w-full bg-white border border-slate-200 rounded-md px-2.5 py-1 text-slate-900 text-xs font-semibold focus:outline-none focus:border-[#174D3C] cursor-pointer shadow-xs"
-          >
-            {plots.map((plot) => (
-              <option key={plot.id} value={plot.id} className="text-slate-900">
-                {plot.name}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      {/* View Switcher Tabs */}
-      <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
+      <nav aria-label="Daily Work Log views" className="grid grid-cols-2 gap-1 rounded-xl border border-[#d7e1da] bg-[#eef3ef] p-1 sm:max-w-md">
         <button
           id="tab-master-sheet"
+          type="button"
+          aria-pressed={activeView === "sheet"}
           onClick={() => setActiveView("sheet")}
-          className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all ${
-            activeView === "sheet"
-              ? "bg-[#174D3C] text-white shadow-xs"
-              : "bg-white text-slate-600 hover:bg-slate-50 border border-slate-200"
-          }`}
+          className={`daily-view-control ${activeView === "sheet" ? "daily-view-active" : ""}`}
         >
-          <FileSpreadsheet className="w-3.5 h-3.5" />
-          <span>Master Daily Sheet (All-In-One)</span>
-          <span className="px-1.5 py-0.5 rounded-full text-[9px] bg-[#EAF3EE] text-[#174D3C] font-bold">
-            DAY BOOK
-          </span>
+          <FileSpreadsheet aria-hidden="true" className="size-4 shrink-0" />
+          Record Work
         </button>
-
         <button
           id="tab-task-board"
+          type="button"
+          aria-pressed={activeView === "tasks"}
           onClick={() => setActiveView("tasks")}
-          className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all ${
-            activeView === "tasks"
-              ? "bg-[#174D3C] text-white shadow-xs"
-              : "bg-white text-slate-600 hover:bg-slate-50 border border-slate-200"
-          }`}
+          className={`daily-view-control ${activeView === "tasks" ? "daily-view-active" : ""}`}
         >
-          <ClipboardList className="w-3.5 h-3.5" />
-          <span>Plot Activities & Tasks</span>
+          <ClipboardList aria-hidden="true" className="size-4 shrink-0" />
+          Plot Activity Board
         </button>
-      </div>
+      </nav>
 
-      {activeView === "sheet" ? (
+      {activeView === "tasks" && (
+        <section className="daily-context grid grid-cols-1 gap-4 md:grid-cols-2" aria-label="Activity board date and plot">
+          <div className="min-w-0">
+            <label htmlFor="date-picker-input" className="daily-field-label">Work date</label>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button type="button" onClick={() => setSelectedDate(adjustDate(selectedDate, -1))}
+                className="daily-focus grid size-10 shrink-0 place-items-center rounded-lg border border-slate-200 hover:bg-slate-50" title="Previous Day" aria-label="Previous day">
+                <ChevronLeft aria-hidden="true" className="size-4" />
+              </button>
+              <div className="relative flex min-w-28 flex-1 items-center gap-2 rounded-lg border border-slate-200 px-2.5">
+                <CalendarIcon aria-hidden="true" className="size-4 shrink-0 text-[#174d3c]" />
+                <input id="date-picker-input" type="date" value={selectedDate}
+                  onChange={(e) => e.target.value && setSelectedDate(e.target.value)}
+                  className="daily-focus min-h-10 w-full min-w-0 text-sm font-medium text-slate-900" />
+              </div>
+              <button type="button" onClick={() => setSelectedDate(adjustDate(selectedDate, 1))}
+                className="daily-focus grid size-10 shrink-0 place-items-center rounded-lg border border-slate-200 hover:bg-slate-50" title="Next Day" aria-label="Next day">
+                <ChevronRight aria-hidden="true" className="size-4" />
+              </button>
+              <button type="button" onClick={() => setSelectedDate(getTodayString())}
+                className="daily-focus min-h-10 rounded-lg bg-[#eef3ef] px-3 text-xs font-semibold text-[#174d3c] hover:bg-[#e2ebe4]">
+                Today
+              </button>
+            </div>
+          </div>
+          <div className="min-w-0">
+            <label htmlFor="plot-select" className="daily-field-label">Plot</label>
+            <select id="plot-select" value={selectedPlotId} onChange={(e) => handlePlotChange(e.target.value)} disabled={plots.length === 0}
+              className="daily-focus min-h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-900">
+              {plots.length === 0 && <option value="">No plots available</option>}
+              {plots.map((plot) => <option key={plot.id} value={plot.id}>{plot.name}</option>)}
+            </select>
+          </div>
+        </section>
+      )}
+
+      <section hidden={activeView !== "sheet"} aria-label="Record work">
         <MasterDailySheet
           selectedDate={selectedDate}
           selectedPlotId={selectedPlotId}
           plots={plots}
           employees={employees}
           onDateChange={setSelectedDate}
-          onPlotChange={setSelectedPlotId}
-          onSuccess={() => {
-            loadDailyLogs();
-            setActionMessage({
-              type: "success",
-              text: "Master Daily Sheet entries processed & pushed to menus successfully!",
-            });
-          }}
+          onPlotChange={handlePlotChange}
+          onSuccess={() => { void loadDailyLogs(); }}
         />
-      ) : (
-        /* Selected Plot & Day View Container */
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      </section>
+
+      {activeView === "tasks" && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 daily-activity-board">
           {/* Left Column: Plot Daily Log Summary */}
-          <div className="lg:col-span-1 space-y-4">
+          <div className="order-2 space-y-4 lg:order-1 lg:col-span-1">
             <div className="bg-white rounded-xl p-5 border border-slate-200 shadow-xs space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div className="flex items-center gap-2 font-bold text-slate-800">
@@ -615,14 +553,14 @@ function DailyLogContent() {
                       : "bg-amber-50 text-amber-700"
                   }`}
                 >
-                  {currentLog?.status || "NO LOG"}
+                  {currentLog?.status.replaceAll("_", " ") || "No log"}
                 </span>
               </div>
 
               {/* Metrics Chips */}
               <div className="grid grid-cols-2 gap-2 text-center">
                 <div className="p-2.5 rounded-lg bg-[#F8FAFC] border border-slate-200">
-                  <div className="text-[11px] text-slate-500 font-medium">Total Planned</div>
+                  <div className="text-[11px] text-slate-500 font-medium">Activities</div>
                   <div className="text-lg font-bold text-slate-900 mt-0.5">
                     {activities.length}
                   </div>
@@ -681,6 +619,7 @@ function DailyLogContent() {
                     No daily log entry recorded for this plot on {selectedDate}.
                   </p>
                   <button
+                    disabled={!currentPlot}
                     onClick={handleCreateDailyLog}
                     className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#174D3C] hover:bg-[#103C30] text-white transition-colors"
                   >
@@ -695,7 +634,7 @@ function DailyLogContent() {
               <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">
                 All Plots for {selectedDate}
               </h4>
-              <div className="space-y-1.5 max-h-60 overflow-y-auto">
+              <div className="space-y-1.5 max-h-80 overflow-y-auto">
                 {plots.map((p) => {
                   const log = allDateLogs.find((l) => l.plotId === p.id);
                   const isSelected = p.id === selectedPlotId;
@@ -703,6 +642,7 @@ function DailyLogContent() {
                     <button
                       key={p.id}
                       onClick={() => handlePlotChange(p.id)}
+                      aria-pressed={isSelected}
                       className={`w-full text-left p-2 rounded-lg text-xs font-medium flex items-center justify-between transition-colors ${
                         isSelected
                           ? "bg-[#EAF3EE] text-[#174D3C] font-semibold"
@@ -731,14 +671,15 @@ function DailyLogContent() {
           </div>
 
           {/* Right Column: Day View Activities List */}
-          <div className="lg:col-span-2 space-y-4">
+          <div className="order-1 min-w-0 space-y-4 lg:order-2 lg:col-span-2">
             <ContentCard
-              title={`Planned Activities for ${currentPlot?.name || "Plot"}`}
+              title={`Activities · ${currentPlot?.name || "Select a plot"}`}
               subtitle={`Scheduled tasks, field crew allocations, and status for ${selectedDate}.`}
               action={
                 <button
+                  disabled={!currentPlot}
                   onClick={() => setIsAddModalOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#174D3C] hover:bg-[#103C30] text-white shadow-xs transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#174D3C] hover:bg-[#103C30] text-white shadow-xs transition-colors disabled:opacity-50"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   Add Activity
@@ -762,6 +703,7 @@ function DailyLogContent() {
                     No work activities scheduled for this plot on {selectedDate}. Click &ldquo;Add Activity&rdquo; to plan work.
                   </p>
                   <button
+                    disabled={!currentPlot}
                     onClick={() => setIsAddModalOpen(true)}
                     className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#174D3C] hover:bg-[#103C30] text-white shadow-xs transition-colors"
                   >
@@ -770,7 +712,7 @@ function DailyLogContent() {
                   </button>
                 </div>
               ) : (
-                <div className="space-y-3 -mx-6 -mb-6 p-6 bg-slate-50/50">
+                <div className="space-y-3 rounded-xl bg-[#f4f7f4] p-2.5 sm:p-4">
                   {activities.map((activity) => {
                     const isDone = activity.completedFlag;
                     const isNotDone =
@@ -793,7 +735,7 @@ function DailyLogContent() {
                           <div className="space-y-1.5 flex-1 min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-800">
-                                {activity.activityType}
+                                {ACTIVITY_TYPES.find((type) => type.value === activity.activityType)?.label ?? activity.activityType}
                               </span>
                               {activity.customActivity && (
                                 <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-purple-50 text-purple-700">
@@ -847,9 +789,10 @@ function DailyLogContent() {
 
                           {/* Status Toggle Button Group */}
                           <div className="flex flex-col sm:items-end gap-2 shrink-0">
-                            <div className="inline-flex rounded-lg p-1 bg-slate-100 border border-slate-200">
+                            <div className="inline-flex flex-wrap gap-0.5 rounded-lg border border-slate-200 bg-slate-100 p-1">
                               <button
                                 id={`status-toggle-done-${activity.id}`}
+                                aria-pressed={isDone}
                                 onClick={() =>
                                   handleStatusToggle(activity.id, "DONE")
                                 }
@@ -865,6 +808,7 @@ function DailyLogContent() {
 
                               <button
                                 id={`status-toggle-pending-${activity.id}`}
+                                aria-pressed={isPending}
                                 onClick={() =>
                                   handleStatusToggle(activity.id, "PENDING")
                                 }
@@ -880,6 +824,7 @@ function DailyLogContent() {
 
                               <button
                                 id={`status-toggle-not-done-${activity.id}`}
+                                aria-pressed={isNotDone}
                                 onClick={() =>
                                   openNotDoneModal(
                                     activity.id,

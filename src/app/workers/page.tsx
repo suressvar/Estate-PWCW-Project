@@ -849,21 +849,25 @@ export default function WorkersManagementPage() {
           {/* Monthly Rollup KPI Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <StatCard
+              variant="cyan"
               title="Total Labor Hours"
               value={`${monthlySummary?.estateTotals?.totalHours || 0} hrs`}
               subtitle={`For ${monthlySummary?.monthName || "Selected Month"} ${summaryYear}`}
             />
             <StatCard
+              variant="violet"
               title="Total Wages Earned"
               value={`₹${(monthlySummary?.estateTotals?.totalWagesEarned || 0).toLocaleString()}`}
               subtitle="All workers cumulative"
             />
             <StatCard
+              variant="emerald"
               title="Total Wages Paid"
               value={`₹${(monthlySummary?.estateTotals?.totalWagesPaid || 0).toLocaleString()}`}
               subtitle="Cash/Bank settlements"
             />
             <StatCard
+              variant="amber"
               title="Net Balance Due"
               value={`₹${(monthlySummary?.estateTotals?.totalBalanceDue || 0).toLocaleString()}`}
               isPositive={(monthlySummary?.estateTotals?.totalBalanceDue || 0) === 0}

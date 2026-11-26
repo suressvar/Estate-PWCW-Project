@@ -236,23 +236,27 @@ export default function EmployeesPage() {
       {/* KPI Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <StatCard
+          variant="blue"
           title="Total Staff"
           value={employees.length}
           subtitle="Enrolled workforce"
           icon={Users}
         />
         <StatCard
+          variant="emerald"
           title="Active Personnel"
           value={activeCount}
           subtitle="Current active roster"
           isPositive={true}
         />
         <StatCard
+          variant="amber"
           title="Daily Wage"
           value={dailyCount}
           subtitle="Daily rate compensation"
         />
         <StatCard
+          variant="violet"
           title="Salaried Staff"
           value={monthlyCount}
           subtitle="Monthly payroll compensation"

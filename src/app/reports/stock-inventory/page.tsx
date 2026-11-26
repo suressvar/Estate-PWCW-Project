@@ -5,6 +5,7 @@ import { csvDocument, csvDataUri } from "@/lib/csv";
 import { errorMessage as getErrorMessage } from "@/lib/errors";
 import { InventoryType, StockInventoryItem } from "@/lib/inventory-data";
 import { PageContainer } from "@/components/layout/page-container";
+import { PrintDocument, PrintTable, printAmount } from "@/components/reports/print-document";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatCard } from "@/components/ui/stat-card";
 import { ContentCard } from "@/components/ui/content-card";
@@ -136,6 +137,8 @@ export default function StockInventoryReportPage() {
     0
   );
 
+  const stockCategory = { feed: "Feed & Silage", medicine: "Medicines & Tonics", vaccine: "Vaccines & Biologics" }[activeTab];
+
   const exportCSV = () => {
     if (currentList.length === 0) return;
     const headers = [
@@ -175,12 +178,25 @@ export default function StockInventoryReportPage() {
   };
 
   return (
-    <PageContainer>
+    <PageContainer className="print-report-page">
+      <PrintDocument title="Stock Inventory & Valuation Report" metadata={[["Category", stockCategory], ["Items", currentList.length]]} landscape>
+        <PrintTable
+          headers={["Item", "Unit", "Opening", "Purchased", "Used", "Wastage", "Closing", "Unit Rate (INR)", "Closing Value (INR)", "Status"]}
+          numeric={[2, 3, 4, 5, 6, 7, 8]}
+          rows={currentList.map((item) => ({
+            id: item.id,
+            cells: [item.name, item.unit, item.openingStock, item.purchasedQty, item.usedQty, item.wastageQty,
+              item.closingStock, printAmount(item.costPerUnit), printAmount(item.totalCost), item.status.replaceAll("_", " ")],
+          }))}
+          totals={["Total Closing Value", "", "", "", "", "", "", "", printAmount(totalClosingValue), ""]}
+        />
+      </PrintDocument>
       {/* Header */}
       <PageHeader
         title="Stock Inventory & Valuation Report"
         breadcrumbs={[
-          { label: "Financial Reports", href: "/reports" },
+          { label: "Report", href: "/reports" },
+          { label: "Inventory", href: "/reports/inventory" },
           { label: "Stock Inventory" },
         ]}
         actions={
@@ -254,19 +270,22 @@ export default function StockInventoryReportPage() {
       {/* Stock Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <StatCard
+          variant="blue"
           title="Opening Stock Valuation"
           value={`₹${totalOpeningValue.toLocaleString()}`}
-          icon={<Layers className="w-5 h-5 text-slate-500" />}
+          icon={<Layers className="w-5 h-5" />}
         />
         <StatCard
+          variant="amber"
           title="Purchased Addition Value"
           value={`₹${totalPurchasedValue.toLocaleString()}`}
-          icon={<Layers className="w-5 h-5 text-blue-600" />}
+          icon={<Layers className="w-5 h-5" />}
         />
         <StatCard
+          variant="emerald"
           title="Current Closing Valuation"
           value={`₹${totalClosingValue.toLocaleString()}`}
-          icon={<Layers className="w-5 h-5 text-[#174D3C]" />}
+          icon={<Layers className="w-5 h-5" />}
         />
       </div>
 

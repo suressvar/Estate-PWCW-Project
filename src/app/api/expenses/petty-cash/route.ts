@@ -3,7 +3,9 @@ import { errorMessage as getErrorMessage } from "@/lib/errors";
 import {
 getPettyCashLedger,
 getPettyCashStatus,
+getPettyCashVouchers,
 recalculatePettyCashLedger,
+recordPettyCashVoucher,
 topUpPettyCash,
 } from "@/lib/expenses-data";
 import { NextRequest,NextResponse } from "next/server";
@@ -20,7 +22,7 @@ export async function GET(request: NextRequest) {
 
     const ledger = getPettyCashLedger();
     const status = getPettyCashStatus();
-    return NextResponse.json({ success: true, data: { status, ledger } });
+    return NextResponse.json({ success: true, data: { status, ledger, vouchers: getPettyCashVouchers() } });
   } catch (error) {
     return NextResponse.json(
       { success: false, error: getErrorMessage(error) || "Failed to fetch petty cash data" },
@@ -35,6 +37,11 @@ export async function POST(request: NextRequest) {
     const { action } = body;
 
     return withTransaction(() => {
+    if (action === "voucher") {
+      const voucher = recordPettyCashVoucher(body);
+      return NextResponse.json({ success: true, data: { voucher, status: getPettyCashStatus(), vouchers: getPettyCashVouchers() } }, { status: 201 });
+    }
+
     if (action === "recalculate") {
       recalculatePettyCashLedger();
       const status = getPettyCashStatus();

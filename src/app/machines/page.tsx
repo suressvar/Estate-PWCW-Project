@@ -357,21 +357,25 @@ export default function MachinesRegisterPage() {
       {/* KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <StatCard
+          variant="emerald"
           title="Active Fleet"
           value={`${activeFleetCount} / ${totalFleetCount}`}
           subtitle="Operational equipment"
         />
         <StatCard
+          variant="cyan"
           title="Total Hours Logged"
           value={`${Math.round(totalHoursLogged * 10) / 10} hrs`}
           subtitle="Lifetime equipment time"
         />
         <StatCard
+          variant="amber"
           title="Diesel & Fuel Cost"
           value={`₹${totalFuelExp.toLocaleString()}`}
           subtitle="Recorded energy spend"
         />
         <StatCard
+          variant="rose"
           title="Total Operating Cost"
           value={`₹${totalOperatingCost.toLocaleString()}`}
           subtitle="Fuel + maintenance sync"

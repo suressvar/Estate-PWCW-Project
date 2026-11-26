@@ -32,15 +32,15 @@ export function PurchaseSection({
   setPurchasePaymentMode,
 }: Props) {
   return (
-    <div className="bg-white rounded-xl border border-slate-200/90 shadow-xs overflow-hidden">
+    <div className="daily-section-card overflow-hidden rounded-xl border bg-white shadow-xs">
       <div className="bg-slate-50/80 px-4 py-2.5 border-b border-slate-200 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <div className="w-6 h-6 rounded-lg bg-rose-100 text-rose-800 flex items-center justify-center font-bold">
             <ShoppingCart className="w-3.5 h-3.5" />
           </div>
           <div>
-            <h4 className="text-xs font-extrabold text-slate-900">6. Daily Field Purchases & Petty Expenses</h4>
-            <p className="text-[10px] text-slate-500">Consumables, repairs, hardware (Pushes to Purchases at /purchases)</p>
+            <h3>Purchases</h3>
+            <p className="text-[10px] text-slate-500">Record materials, repairs, and other field purchases.</p>
           </div>
         </div>
         {Number(purchaseCost) > 0 && (
@@ -68,7 +68,7 @@ export function PurchaseSection({
           </div>
 
           <div className="space-y-1">
-            <label className="text-[11px] font-bold text-slate-600">Item Description / Particulars</label>
+            <label htmlFor="master-purchase-desc" className="text-[11px] font-bold text-slate-600">Item Description / Particulars</label>
             <input
               id="master-purchase-desc"
               type="text"
@@ -80,7 +80,7 @@ export function PurchaseSection({
           </div>
 
           <div className="space-y-1">
-            <label className="text-[11px] font-bold text-slate-600">Cost (₹)</label>
+            <label htmlFor="master-purchase-cost" className="text-[11px] font-bold text-slate-600">Cost (₹)</label>
             <input
               id="master-purchase-cost"
               type="number"

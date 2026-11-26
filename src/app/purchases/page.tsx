@@ -105,21 +105,21 @@ export default function PurchasesPage() {
           value={`₹${totalCost.toLocaleString("en-IN", { minimumFractionDigits: 2 })}`}
           subtitle="Net procurement expenditure"
           icon={DollarSign}
-          variant="emerald"
+          variant="rose"
         />
         <StatCard
           title="Total Recorded Entries"
           value={totalTransactions}
           subtitle="Registered estate vouchers"
           icon={Receipt}
-          variant="default"
+          variant="blue"
         />
         <StatCard
           title="Active Categories"
           value={categories.length}
           subtitle="Configured purchase classifications"
           icon={Layers}
-          variant="blue"
+          variant="violet"
         />
       </div>
 

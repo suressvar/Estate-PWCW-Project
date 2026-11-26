@@ -191,6 +191,55 @@ describe('form lifecycle and saved master data', () => {
     expect(getDatabase().crops[0].type).toBeTruthy();
   });
 });
+it('shares work context across Daily Work Log views and keeps the entry draft', async () => {
+  const records = seedRecords();
+  navigation.pathname = '/daily-log';
+  const page = await pages['../src/app/daily-log/page.tsx']() as { default: React.ComponentType };
+  const view = render(<page.default />);
+
+  const plot = await screen.findByLabelText<HTMLSelectElement>('Plot');
+  await waitFor(() => expect(plot.value).toBe(records.plot.id));
+  const notes = screen.getByLabelText<HTMLTextAreaElement>('Rainfall, irrigation & field notes');
+  fireEvent.change(notes, { target: { value: 'Checked the east drip line.' } });
+  expect(screen.getByRole('link', { name: 'Machinery & fuel' }).getAttribute('href')).toBe('#field-machinery');
+
+  fireEvent.click(screen.getByRole('button', { name: 'Plot Activity Board' }));
+  expect(screen.getByRole('button', { name: 'Plot Activity Board' }).getAttribute('aria-pressed')).toBe('true');
+  expect(view.container.querySelector<HTMLSelectElement>('#plot-select')?.value).toBe(records.plot.id);
+  expect(screen.queryByRole('button', { name: 'Save Daily Log' })).toBeNull();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Record Work' }));
+  expect(screen.getByLabelText<HTMLTextAreaElement>('Rainfall, irrigation & field notes').value).toBe('Checked the east drip line.');
+  await waitFor(() => expect(active).toBe(0));
+});
+
+it('opens the compact P&L statement and closes it again', async () => {
+  seedRecords();
+  navigation.pathname = '/reports/pnl';
+  const page = await pages['../src/app/reports/pnl/page.tsx']() as { default: React.ComponentType };
+  render(<page.default />);
+
+  const toggle = await screen.findByRole('button', { name: /^P&L Statement/ });
+  const details = document.getElementById('pnl-statement-details')!;
+  expect(toggle.textContent).toContain('₹');
+  expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  expect(details.classList.contains('hidden')).toBe(true);
+  const sheet = document.querySelector('.print-document')!;
+  expect(sheet.querySelector('h1')?.textContent).toBe('Profit & Loss Account Statement');
+  expect(sheet.querySelector('thead')?.textContent).toContain('Debit / Expenditure');
+  expect(sheet.querySelector('tfoot')?.textContent).toMatch(/Total Debit.*Total Credit/);
+
+  fireEvent.click(toggle);
+  expect(toggle.getAttribute('aria-expanded')).toBe('true');
+  expect(details.classList.contains('hidden')).toBe(false);
+  expect(details.textContent).toContain('TOTAL DEBIT');
+  expect(details.textContent).toContain('TOTAL CREDIT');
+
+  fireEvent.click(toggle);
+  expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  expect(details.classList.contains('hidden')).toBe(true);
+});
+
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe('application pages with real in-memory API handlers', () => {
@@ -201,7 +250,12 @@ describe('application pages with real in-memory API handlers', () => {
         navigation.pathname = file.replace('../src/app', '').replace('/page.tsx', '') || '/';
         navigation.params = { id: navigation.pathname.includes('crop-cycles') ? records?.cycle.id || 'missing' : navigation.pathname.includes('employees') ? records?.employee.id || 'missing' : records?.sale.invoiceGroupId || 'missing', v_type: 'feed', s_type: 'other' };
         const pageModule = await load() as { default: React.ComponentType };
-        const view = render(<pageModule.default />);
+        const content = navigation.pathname === '/reports/inventory'
+          ? await (await import('../src/app/reports/inventory/page')).default({
+              searchParams: Promise.resolve({ month: '2026-11' }),
+            })
+          : <pageModule.default />;
+        const view = render(content);
         await act(async () => { await new Promise(resolve => setTimeout(resolve, 80)); });
         await waitFor(() => {
           expect(active).toBe(0);

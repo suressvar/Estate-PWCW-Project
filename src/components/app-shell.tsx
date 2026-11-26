@@ -29,12 +29,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex flex-col w-full text-slate-900 antialiased overflow-x-hidden">
+    <div className="app-shell min-h-screen bg-[#F8FAFC] flex flex-col w-full text-slate-900 antialiased overflow-x-hidden">
       {/* Sidebar (Desktop Persistent Fixed, Mobile Drawer) */}
       <Sidebar mobileOpen={mobileSidebarOpen} onMobileClose={closeNavigation} />
 
       {/* Main Content Area (Offset by md:ml-64 on desktop) */}
-      <div className="flex-1 md:ml-64 flex flex-col min-h-screen max-w-full overflow-x-hidden print:ml-0">
+      <div className="app-content flex-1 md:ml-64 flex flex-col min-h-screen max-w-full overflow-x-hidden print:ml-0">
         {/* Global ERP Topbar */}
         <Topbar onOpenMobileMenu={openNavigation} />
 

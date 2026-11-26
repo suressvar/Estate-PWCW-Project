@@ -19,18 +19,19 @@ export function DispatchResult({
 }: Props) {
   return (
     dispatchResult && (
-      <div className="p-4 sm:p-5 rounded-2xl bg-emerald-900 text-white shadow-xl border border-emerald-700/60 space-y-3 animate-in zoom-in-95 duration-200">
+      <div role="status" className="space-y-3 rounded-xl border border-emerald-700/60 bg-[#143e32] p-4 text-white sm:p-5">
         <div className="flex items-center justify-between pb-2.5 border-b border-emerald-700/60">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-xl bg-emerald-700 text-emerald-200 flex items-center justify-center">
               <CheckCircle2 className="w-5 h-5 text-emerald-300" />
             </div>
             <div>
-              <h4 className="text-sm font-extrabold text-white">Daily Sheet Successfully Dispatched!</h4>
-              <p className="text-[11px] text-emerald-200">{dispatchResult.message}</p>
+              <h2 className="text-base font-semibold text-white">Daily log saved</h2>
             </div>
           </div>
           <button
+            type="button"
+            aria-label="Dismiss save confirmation"
             onClick={() => setDispatchResult(null)}
             className="p-1 rounded-lg bg-emerald-800 hover:bg-emerald-700 text-emerald-200"
           >

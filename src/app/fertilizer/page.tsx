@@ -323,16 +323,19 @@ export default function FertilizerPage() {
       {/* Real-time Godown Stock KPIs */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <StatCard
+          variant="blue"
           title="Godown Available Stock"
           value={`${stockSummary.totalAvailableQty.toLocaleString("en-IN")} Units`}
           subtitle={`Valued at ₹${stockSummary.totalValuation.toLocaleString("en-IN")} across ${stockSummary.itemsCount} products`}
         />
         <StatCard
+          variant="amber"
           title="Total Stock Purchases"
           value={`₹${stockSummary.totalPurchasedCost.toLocaleString("en-IN")}`}
           subtitle={`${stockSummary.totalPurchasedQty.toLocaleString("en-IN")} units purchased & inwarded`}
         />
         <StatCard
+          variant="cyan"
           title="Total Consumed on Plots"
           value={`₹${stockSummary.totalConsumedCost.toLocaleString("en-IN")}`}
           subtitle={`${stockSummary.totalConsumedQty.toLocaleString("en-IN")} units applied to estate plots`}

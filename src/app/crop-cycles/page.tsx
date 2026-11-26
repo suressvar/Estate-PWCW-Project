@@ -196,22 +196,26 @@ function CropCyclesOverviewContent() {
       {/* Summary KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
+          variant="rose"
           title="Lifetime Expenses"
           value={`₹${lifetimeExpenses.toLocaleString()}`}
           subtitle="Seeds, fertilizer, labor & machinery"
         />
         <StatCard
+          variant="emerald"
           title="Lifetime Revenue"
           value={`₹${lifetimeIncome.toLocaleString()}`}
           subtitle="All crop harvest sales"
         />
         <StatCard
+          variant="blue"
           title="Net Lifetime P&L"
           value={`₹${lifetimeProfit.toLocaleString()}`}
           isPositive={lifetimeProfit >= 0}
           change={lifetimeProfit >= 0 ? "NET PROFIT" : "NET LOSS"}
         />
         <StatCard
+          variant="violet"
           title="Active Crop Cycles"
           value={activeCount.toString()}
           subtitle={`${cycles.length} total cycles tracked`}

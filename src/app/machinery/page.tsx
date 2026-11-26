@@ -299,16 +299,19 @@ export default function MachineryPage() {
       {/* Real-time Machinery Stock & Logs KPIs */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <StatCard
+          variant="blue"
           title="Equipment Spares on Hand"
           value={`${stockSummary.totalAvailableQty.toLocaleString("en-IN")} Units`}
           subtitle={`Valued at ₹${stockSummary.totalValuation.toLocaleString("en-IN")} across ${stockSummary.itemsCount} equipment items`}
         />
         <StatCard
+          variant="amber"
           title="Total Spares Purchases"
           value={`₹${stockSummary.totalPurchasedCost.toLocaleString("en-IN")}`}
           subtitle={`${stockSummary.totalPurchasedQty.toLocaleString("en-IN")} parts received into Godown`}
         />
         <StatCard
+          variant="cyan"
           title="Total Hours Logged"
           value={`${logs.reduce((acc, l) => acc + (Number(l.runningHours) || 0), 0)} Hours`}
           subtitle={`${logs.reduce((acc, l) => acc + (Number(l.dieselConsumedLiters) || 0), 0)} L diesel consumed in runs`}

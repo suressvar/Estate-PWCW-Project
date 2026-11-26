@@ -414,18 +414,21 @@ export default function GodownPage() {
       {/* KPI Stat Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
+          variant="blue"
           title="Total Stored Items"
           value={stats.totalItems}
           subtitle={`${stats.categoriesCount} categories stored`}
           icon={Boxes}
         />
         <StatCard
+          variant="violet"
           title="Godown Valuation"
           value={`₹${stats.totalValuation.toLocaleString("en-IN")}`}
           subtitle="Value of available balances"
           icon={DollarSign}
         />
         <StatCard
+          variant="emerald"
           title="Adequate Stock"
           value={stats.inStockItems}
           change={`${Math.round((stats.inStockItems / Math.max(1, stats.totalItems)) * 100)}%`}
@@ -434,6 +437,7 @@ export default function GodownPage() {
           icon={PackageCheck}
         />
         <StatCard
+          variant="amber"
           title="Stock Alerts"
           value={stats.lowStockItems + stats.exhaustedItems}
           change={stats.lowStockItems > 0 ? `${stats.lowStockItems} Low` : "Safe"}

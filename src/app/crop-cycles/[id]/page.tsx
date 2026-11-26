@@ -435,22 +435,26 @@ export default function CropCycleDetailPage() {
       {/* P&L Financial Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
+          variant="rose"
           title="Total Expenses"
           value={`₹${totalExpenses.toLocaleString()}`}
           subtitle={`${expenses.length} ledger entries`}
         />
         <StatCard
+          variant="emerald"
           title="Total Harvest Revenue"
           value={`₹${totalIncome.toLocaleString()}`}
           subtitle={`${incomes.length} sales entries`}
         />
         <StatCard
+          variant="blue"
           title="Net Profit / Loss"
           value={`₹${netProfitLoss.toLocaleString()}`}
           isPositive={isProfitable}
           change={isProfitable ? "PROFIT" : "NET LOSS"}
         />
         <StatCard
+          variant="violet"
           title="Financial Return"
           value={`${financials?.roiPercent || 0}%`}
           subtitle={`Margin: ${financials?.profitMarginPercent || 0}%`}

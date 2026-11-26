@@ -318,16 +318,19 @@ export default function DieselPage() {
       {/* Real-time Diesel Stock KPIs */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <StatCard
+          variant="blue"
           title="Diesel in Storage Tank"
           value={`${stockSummary.totalAvailableQty.toLocaleString("en-IN")} Liters`}
           subtitle={`Valued at ₹${stockSummary.totalValuation.toLocaleString("en-IN")} in fuel storage`}
         />
         <StatCard
+          variant="amber"
           title="Total Fuel Purchased"
           value={`₹${stockSummary.totalPurchasedCost.toLocaleString("en-IN")}`}
           subtitle={`${stockSummary.totalPurchasedQty.toLocaleString("en-IN")} Liters received into Godown`}
         />
         <StatCard
+          variant="cyan"
           title="Total Fuel Consumed"
           value={`₹${stockSummary.totalConsumedCost.toLocaleString("en-IN")}`}
           subtitle={`${stockSummary.totalConsumedQty.toLocaleString("en-IN")} Liters dispensed to tractors & pumps`}

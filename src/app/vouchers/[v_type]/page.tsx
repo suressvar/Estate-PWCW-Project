@@ -6,6 +6,7 @@ import type { VoucherView } from "@/types/api";
 import { ExpenseLedgerItem, LedgerGroupItem } from "@/lib/accounting-data";
 import { ExpenseUnit } from "@/lib/vouchers-data";
 import { PageContainer } from "@/components/layout/page-container";
+import { PrintDocument, PrintTable, printAmount } from "@/components/reports/print-document";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatCard } from "@/components/ui/stat-card";
 import { ContentCard } from "@/components/ui/content-card";
@@ -369,7 +370,20 @@ export default function VoucherRegisterPage() {
   };
 
   return (
-    <PageContainer>
+    <PageContainer className="print-report-page">
+      <PrintDocument title={`${titleMap[v_type] || v_type} Voucher Register`} metadata={[["Vouchers", filtered.length]]} landscape>
+        <PrintTable
+          headers={["Date", "Supplier / Payee", "Bill Number", "Item / Particular", "Quantity", "Unit", "Ledger", "Amount (INR)"]}
+          numeric={[4, 7]}
+          rows={filtered.map((item) => ({
+            id: item.id,
+            cells: [item.purchaseDate || item.voucherDate, item.sellerName || item.supplier || item.supplierName, item.billNo,
+              v_type === "feed" ? item.feedName : v_type === "medicine" ? item.medicineName : v_type === "vaccine" ? item.vaccineName : item.particularName || item.tagId,
+              item.quantity, item.unitName || item.doseUnit || item.unit, item.particularName, printAmount(Number(item.price ?? item.cost ?? item.amount ?? 0))],
+          }))}
+          totals={["Total Outflow", "", "", "", "", "", "", printAmount(totalSum)]}
+        />
+      </PrintDocument>
       {/* Header Bar */}
       <PageHeader
         title={`${titleMap[v_type] || v_type} Voucher Register`}
@@ -420,19 +434,22 @@ export default function VoucherRegisterPage() {
       {/* KPI Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <StatCard
+          variant="rose"
           title="Total Category Outflow"
           value={`₹${totalSum.toLocaleString()}`}
-          icon={<DollarSign className="w-5 h-5 text-[#174D3C]" />}
+          icon={<DollarSign className="w-5 h-5" />}
         />
         <StatCard
+          variant="blue"
           title="Total Vouchers"
           value={`${filtered.length}`}
-          icon={<Receipt className="w-5 h-5 text-blue-600" />}
+          icon={<Receipt className="w-5 h-5" />}
         />
         <StatCard
+          variant="violet"
           title="Configured Ledgers"
           value={`${ledgers.length}`}
-          icon={<Layers className="w-5 h-5 text-amber-600" />}
+          icon={<Layers className="w-5 h-5" />}
         />
       </div>
 

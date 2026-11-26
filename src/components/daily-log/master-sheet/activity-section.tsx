@@ -41,15 +41,15 @@ export function ActivitySection({
   setAssignedWorkerIds,
 }: Props) {
   return (
-    <div className="bg-white rounded-xl border border-slate-200/90 shadow-xs overflow-hidden">
+    <div className="daily-section-card overflow-hidden rounded-xl border bg-white shadow-xs">
       <div className="bg-slate-50/80 px-4 py-2.5 border-b border-slate-200 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <div className="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold">
             <ClipboardList className="w-3.5 h-3.5" />
           </div>
           <div>
-            <h4 className="text-xs font-extrabold text-slate-900">1. Planned or Completed Field Work</h4>
-            <p className="text-[10px] text-slate-500">Scheduled agricultural operation for this plot</p>
+            <h3>Field work & water</h3>
+            <p className="text-[10px] text-slate-500">Record an activity, its progress, and the assigned crew.</p>
           </div>
         </div>
         <label className="flex items-center gap-1.5 text-[11px] font-bold text-slate-600 cursor-pointer">
@@ -67,7 +67,7 @@ export function ActivitySection({
         <div className="p-3.5 sm:p-4 space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
             <div className="space-y-1">
-              <label className="text-[11px] font-bold text-slate-600">Activity Type</label>
+              <label htmlFor="master-activity-type" className="text-[11px] font-bold text-slate-600">Activity Type</label>
               <select
                 id="master-activity-type"
                 value={activityType}
@@ -97,9 +97,10 @@ export function ActivitySection({
 
             <div className="space-y-1">
               <label className="text-[11px] font-bold text-slate-600">Execution Status Today</label>
-              <div className="flex items-center gap-1.5 pt-0.5">
+              <div className="flex items-center gap-1.5 pt-0.5 flex-wrap">
                 <button
                   type="button"
+                  aria-pressed={activityCompleted}
                   onClick={() => setActivityCompleted(true)}
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1 ${activityCompleted
                       ? "bg-emerald-600 text-white shadow-2xs"
@@ -111,6 +112,7 @@ export function ActivitySection({
                 </button>
                 <button
                   type="button"
+                  aria-pressed={!activityCompleted}
                   onClick={() => setActivityCompleted(false)}
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1 ${!activityCompleted
                       ? "bg-amber-500 text-white shadow-2xs"

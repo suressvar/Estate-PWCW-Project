@@ -43,15 +43,15 @@ export function SalesSection({
   setSalesNotes,
 }: Props) {
   return (
-    <div className="bg-white rounded-xl border border-slate-200/90 shadow-xs overflow-hidden">
+    <div className="daily-section-card overflow-hidden rounded-xl border bg-white shadow-xs">
       <div className="bg-slate-50/80 px-4 py-2.5 border-b border-slate-200 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <div className="w-6 h-6 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center font-bold">
             <Sprout className="w-3.5 h-3.5" />
           </div>
           <div>
-            <h4 className="text-xs font-extrabold text-slate-900">5. Harvest & Produce Sales Yield</h4>
-            <p className="text-[10px] text-slate-500">Harvest output or market sales (Pushes to Sales Register at /sales)</p>
+            <h3>Harvest & sales</h3>
+            <p className="text-[10px] text-slate-500">Record produce quantity, buyer, and sale value.</p>
           </div>
         </div>
         {Number(salesTotalValue) > 0 && (
@@ -64,7 +64,7 @@ export function SalesSection({
       <div className="p-3.5 sm:p-4 space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
           <div className="space-y-1">
-            <label className="text-[11px] font-bold text-slate-600">Harvested Crop</label>
+            <label htmlFor="master-sales-crop" className="text-[11px] font-bold text-slate-600">Harvested Crop</label>
             <input
               id="master-sales-crop"
               type="text"
@@ -82,7 +82,7 @@ export function SalesSection({
           </div>
 
           <div className="space-y-1">
-            <label className="text-[11px] font-bold text-slate-600">Quantity (kg / units)</label>
+            <label htmlFor="master-sales-qty" className="text-[11px] font-bold text-slate-600">Quantity (kg / units)</label>
             <input
               id="master-sales-qty"
               type="number"
@@ -115,7 +115,7 @@ export function SalesSection({
           </div>
 
           <div className="space-y-1">
-            <label className="text-[11px] font-bold text-slate-600">Total Inflow Value (₹)</label>
+            <label htmlFor="master-sales-value" className="text-[11px] font-bold text-slate-600">Total Inflow Value (₹)</label>
             <input
               id="master-sales-value"
               type="number"

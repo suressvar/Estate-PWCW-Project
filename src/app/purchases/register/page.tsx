@@ -390,21 +390,24 @@ export default function PurchaseRegisterPage() {
       {/* KPI Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <StatCard
+          variant="rose"
           title="Total Voucher Expenses"
           value={`₹${totalCost.toLocaleString("en-IN", {
             minimumFractionDigits: 2,
           })}`}
-          icon={<DollarSign className="w-5 h-5 text-[#174D3C]" />}
+          icon={<DollarSign className="w-5 h-5" />}
         />
         <StatCard
+          variant="blue"
           title="Total Recorded Entries"
           value={totalTransactions}
-          icon={<Layers className="w-5 h-5 text-blue-600" />}
+          icon={<Layers className="w-5 h-5" />}
         />
         <StatCard
+          variant="violet"
           title="Active Categories"
           value={categories.length}
-          icon={<Tag className="w-5 h-5 text-amber-600" />}
+          icon={<Tag className="w-5 h-5" />}
         />
       </div>
 

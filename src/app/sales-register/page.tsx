@@ -327,18 +327,21 @@ export default function MainSalesRegisterPage() {
       {/* KPI Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <StatCard
+          variant="emerald"
           title="Total Sales Revenue"
           value={`₹${totalRevenue.toLocaleString("en-IN", { minimumFractionDigits: 2 })}`}
           subtitle="Realized harvest income"
           icon={DollarSign}
         />
         <StatCard
+          variant="blue"
           title="Recorded Transactions"
           value={totalTransactions}
           subtitle="Sales dispatches logged"
           icon={Layers}
         />
         <StatCard
+          variant="violet"
           title="Produce Categories"
           value={categories.length}
           subtitle="Configured sales lines"

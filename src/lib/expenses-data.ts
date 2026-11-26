@@ -10,7 +10,9 @@ PettyCashLedgerItem,
 saveDatabase,
 } from "./db-storage";
 import { getPlots } from "./master-data";
-import { dateKey,oneOf,positiveNumber,requiredText,validateAllocation } from "./validation";
+import { dateKey,oneOf,positiveNumber,requiredText,validateAllocation,ValidationError } from "./validation";
+import { pettyCashPaymentMethods, type PettyCashPaymentMethod, type PettyCashVoucher } from "@/types/storage";
+import { money } from "./money";
 
 export type { ExpenseCategory,GeneralExpenseItem,PettyCashLedgerItem };
 
@@ -96,6 +98,9 @@ function addExpenseImpl(data: {
   cropCycleId?: string | null;
   paidBy?: string | null;
   receiptRef?: string | null;
+  voucherNo?: string;
+  paymentMethod?: PettyCashPaymentMethod;
+  paymentParty?: string;
 }): GeneralExpenseItem {
   data.amount = positiveNumber(data.amount, "Expense amount");
   dateKey(data.date);
@@ -133,6 +138,9 @@ function addExpenseImpl(data: {
     cropName: cycle ? cycle.cropName : undefined,
     paidBy: data.paidBy?.trim() || undefined,
     receiptRef: data.receiptRef?.trim() || undefined,
+    voucherNo: data.voucherNo,
+    paymentMethod: data.paymentMethod,
+    paymentParty: data.paymentParty,
     createdAt: now,
     updatedAt: now,
   };
@@ -327,7 +335,9 @@ export function recalculatePettyCashLedger(): void {
   if (!db.pettyCashLedger) db.pettyCashLedger = [];
   if (!db.generalExpenses) db.generalExpenses = [];
 
-  const pettyExpenses = db.generalExpenses.filter((e) => e.category === "PETTY_CASH");
+  const pettyExpenses = db.generalExpenses.filter(
+    (expense) => expense.category === "PETTY_CASH" && (!expense.paymentMethod || expense.paymentMethod === "Cash" || expense.paymentMethod === "Petty Cash")
+  );
 
   // Gather all unique dates from existing ledger rows and petty expenses
   const datesSet = new Set<string>();
@@ -363,6 +373,7 @@ export function recalculatePettyCashLedger(): void {
       amountOut: Math.round(amountOut * 100) / 100,
       closingBalance: Math.round(closingBalance * 100) / 100,
       notes,
+      topUpVouchers: existing?.topUpVouchers,
       createdAt: existing?.createdAt || new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     });
@@ -474,4 +485,59 @@ export function deleteExpense(...args: Parameters<typeof deleteExpenseImpl>) {
 
 export function topUpPettyCash(...args: Parameters<typeof topUpPettyCashImpl>) {
   return withTransaction(() => topUpPettyCashImpl(...args));
+}
+
+export function getPettyCashVouchers(): PettyCashVoucher[] {
+  const topUps = getPettyCashLedger().flatMap((day) => {
+    const vouchers = day.topUpVouchers ?? [];
+    const legacyAmount = money(day.amountIn - vouchers.reduce((total, voucher) => total + voucher.amount, 0));
+    const legacy: PettyCashVoucher[] = legacyAmount > 0 ? [{
+      id: day.id, kind: "TOP_UP", date: day.date, amount: legacyAmount,
+      description: "Opening records – cash added", createdAt: day.createdAt,
+    }] : [];
+    return [...vouchers, ...legacy];
+  });
+
+  const payments = getExpenses({ category: "PETTY_CASH" }).map((expense): PettyCashVoucher => ({
+    id: expense.id,
+    kind: "PAYMENT",
+    voucherNo: expense.voucherNo || expense.receiptRef || undefined,
+    date: expense.date,
+    paymentMethod: expense.paymentMethod ?? "Cash",
+    amount: expense.amount,
+    description: expense.description,
+    party: expense.paymentParty || expense.paidBy || undefined,
+    createdAt: expense.createdAt,
+  }));
+
+  return [...topUps, ...payments].sort((left, right) =>
+    right.date.localeCompare(left.date) || right.createdAt.localeCompare(left.createdAt)
+  );
+}
+
+export function recordPettyCashVoucher(input: Record<string, unknown>): PettyCashVoucher {
+  return withTransaction(() => {
+    const kind = oneOf(input.kind, ["TOP_UP", "PAYMENT"], "Voucher type");
+    const voucherNo = requiredText(input.voucherNo, "Voucher number");
+    const date = dateKey(input.date);
+    const paymentMethod = oneOf(input.paymentMethod, pettyCashPaymentMethods, "Payment method");
+    const amount = positiveNumber(money(positiveNumber(input.amount, "Amount")), "Amount");
+    const description = requiredText(input.description, "Purpose");
+    const party = typeof input.party === "string" ? input.party.trim() || undefined : undefined;
+    if (getPettyCashVouchers().some((voucher) => voucher.voucherNo?.toLowerCase() === voucherNo.toLowerCase())) {
+      throw new ValidationError("This voucher number is already in use.");
+    }
+
+    const details = { kind, voucherNo, date, paymentMethod, amount, description, party };
+    if (kind === "PAYMENT") {
+      const expense = addExpenseImpl({ ...details, category: "PETTY_CASH", paymentParty: party });
+      return { ...details, id: expense.id, createdAt: expense.createdAt };
+    }
+
+    const day = topUpPettyCashImpl({ amount, date, notes: description });
+    const voucher = { ...details, id: randomUUID(), createdAt: new Date().toISOString() };
+    day.topUpVouchers = [...(day.topUpVouchers ?? []), voucher];
+    saveDatabase(getDatabase());
+    return voucher;
+  });
 }

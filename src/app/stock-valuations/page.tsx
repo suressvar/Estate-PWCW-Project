@@ -6,6 +6,8 @@ import { errorMessage as getErrorMessage } from "@/lib/errors";
 import { ManualStockValuationItem } from "@/lib/inventory-data";
 import { PageContainer } from "@/components/ui/page-container";
 import { PageHeader } from "@/components/ui/page-header";
+import { PrintDocument, PrintTable, printAmount } from "@/components/reports/print-document";
+import { PrintReportButton } from "@/components/reports/print-report-button";
 import { ContentCard } from "@/components/ui/content-card";
 
 export default function StockValuationsPage() {
@@ -119,16 +121,27 @@ export default function StockValuationsPage() {
   };
 
   return (
-    <PageContainer>
+    <PageContainer className="print-report-page">
+      <PrintDocument title="Periodic Stock Valuations" metadata={[["Periods", valuations.length]]}>
+        <PrintTable
+          headers={["Period", "From", "To", "Opening Stock (INR)", "Closing Stock (INR)"]}
+          numeric={[3, 4]}
+          rows={valuations.map((row) => ({
+            id: row.id,
+            cells: [row.periodName, row.fromDate, row.toDate, printAmount(row.openingStock), printAmount(row.closingStock)],
+          }))}
+        />
+      </PrintDocument>
       <PageHeader
         title="Periodic Stock Valuations"
         breadcrumbs={[
           { label: "Dashboard", href: "/" },
-          { label: "Financial Reports", href: "/reports/pnl" },
+          { label: "Report", href: "/reports" },
           { label: "Stock Valuations" },
         ]}
         actions={
           <div className="flex items-center gap-2">
+            <PrintReportButton />
             <Link
               href="/reports/pnl"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-[#F8FAFC] border border-[#E2E8F0] text-[#111827] text-xs font-medium rounded-lg transition-colors shadow-2xs"

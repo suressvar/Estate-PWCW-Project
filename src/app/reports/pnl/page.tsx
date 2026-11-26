@@ -1,22 +1,32 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { PnLStatementResult } from "@/lib/pnl-data";
+import type { PnLLineItem, PnLStatementResult } from "@/lib/pnl-data";
 import { PageContainer } from "@/components/layout/page-container";
+import { PrintDocument, PrintTable, printAmount, printPeriod } from "@/components/reports/print-document";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatCard } from "@/components/ui/stat-card";
 import {
   Calendar,
+  ChevronDown,
   DollarSign,
   Printer,
   TrendingDown,
   TrendingUp,
 } from "lucide-react";
 
+function statementLines(items: PnLLineItem[]) {
+  return items.flatMap((item) => [
+    [<strong key={item.name}>{item.name}</strong>, <strong key={item.name}>{printAmount(item.amount)}</strong>],
+    ...(item.subItems ?? []).map((entry) => [<span key={entry.name} className="pl-2">{entry.name}</span>, printAmount(entry.amount)]),
+  ]);
+}
+
 export default function ProfitAndLossReportPage() {
   const [fromDate, setFromDate] = useState("2026-04-01");
   const [toDate, setToDate] = useState("2027-03-31");
   const [report, setReport] = useState<PnLStatementResult | null>(null);
+  const [statementExpanded, setStatementExpanded] = useState(false);
   const [, setLoading] = useState(true);
 
   const fetchPnL = useCallback(async () => {
@@ -26,7 +36,7 @@ export default function ProfitAndLossReportPage() {
         `/api/reports/pnl?fromDate=${fromDate}&toDate=${toDate}`
       );
       const data = await res.json();
-      setReport(data);
+      if (res.ok) setReport(data);
     } catch (e) {
       console.error(e);
     } finally {
@@ -47,8 +57,32 @@ export default function ProfitAndLossReportPage() {
     };
   }, [fetchPnL, fromDate, toDate]);
 
+  const debit = statementLines(report?.debitItems ?? []);
+  const credit = statementLines(report?.creditItems ?? []);
+  const statementRows = Array.from({ length: Math.max(debit.length, credit.length) }, (_, index) => ({
+    id: String(index),
+    cells: [...(debit[index] ?? ["", ""]), ...(credit[index] ?? ["", ""])],
+  }));
+
   return (
-    <PageContainer>
+    <PageContainer className="print-report-page">
+      {report && (
+        <PrintDocument
+          title="Profit & Loss Account Statement"
+          metadata={[
+            ["Period", printPeriod(report.fromDate, report.toDate)],
+            [report.summary.isProfitable ? "Net Profit (INR)" : "Net Loss (INR)", printAmount(report.netProfit || report.netLoss)],
+            ...(!report.summary.stockValuationMatched ? [["Stock valuation", "No saved valuation for this period."] as [string, string]] : []),
+          ]}
+        >
+          <PrintTable
+            headers={["Debit / Expenditure", "Amount (INR)", "Credit / Income", "Amount (INR)"]}
+            numeric={[1, 3]}
+            rows={statementRows}
+            totals={["Total Debit", printAmount(report.balancedTotal), "Total Credit", printAmount(report.balancedTotal)]}
+          />
+        </PrintDocument>
+      )}
       {/* Notice for missing stock valuation (Vital for automated tests) */}
       {report && !report.summary.stockValuationMatched && (
         <p role="status" className="text-sm text-amber-800 bg-amber-50 border border-amber-200 px-4 py-2.5 rounded-xl print:hidden">
@@ -60,13 +94,14 @@ export default function ProfitAndLossReportPage() {
       <PageHeader
         title="Profit & Loss (P&L) Statement"
         breadcrumbs={[
-          { label: "Financial Reports", href: "/reports" },
+          { label: "Report", href: "/reports" },
           { label: "P&L Statement" },
         ]}
         actions={
           <div className="flex items-center gap-2 print:hidden">
             <button
               onClick={() => window.print()}
+              disabled={!report}
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#174D3C] hover:bg-[#103C30] text-white text-xs font-semibold rounded-lg shadow-xs transition-colors"
             >
               <Printer className="w-3.5 h-3.5" /> Print P&L Statement
@@ -127,16 +162,19 @@ export default function ProfitAndLossReportPage() {
       {report && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 print:hidden">
           <StatCard
+            variant="emerald"
             title="Trading Turnover / Revenue"
             value={`₹${report.summary.totalRevenue.toLocaleString()}`}
-            icon={<TrendingUp className="w-5 h-5 text-emerald-600" />}
+            icon={<TrendingUp className="w-5 h-5" />}
           />
           <StatCard
+            variant="rose"
             title="Operational Expenditures"
             value={`₹${report.summary.totalExpenses.toLocaleString()}`}
-            icon={<TrendingDown className="w-5 h-5 text-rose-600" />}
+            icon={<TrendingDown className="w-5 h-5" />}
           />
           <StatCard
+            variant="blue"
             title="Net Bottomline Profit"
             value={
               report.summary.isProfitable
@@ -159,8 +197,35 @@ export default function ProfitAndLossReportPage() {
         </div>
       )}
 
+      {report && (
+        <button
+          type="button"
+          aria-expanded={statementExpanded}
+          aria-controls="pnl-statement-details"
+          onClick={() => setStatementExpanded((expanded) => !expanded)}
+          className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-left shadow-xs hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#174D3C] print:hidden"
+        >
+          <span className="text-sm font-semibold text-slate-900">P&L Statement</span>
+          <span className="flex items-center gap-3">
+            <span className={`whitespace-nowrap text-sm font-bold tabular-nums ${report.summary.isProfitable ? "text-emerald-700" : "text-rose-700"}`}>
+              {(report.netProfit - report.netLoss).toLocaleString("en-IN", {
+                style: "currency",
+                currency: "INR",
+              })}
+            </span>
+            <ChevronDown
+              aria-hidden="true"
+              className={`size-4 shrink-0 text-slate-500 motion-safe:transition-transform ${statementExpanded ? "rotate-180" : ""}`}
+            />
+          </span>
+        </button>
+      )}
+
       {/* Printable T-Format Statement */}
-      <div className="bg-white p-8 sm:p-10 rounded-2xl border border-slate-200 shadow-xs print:border-none print:shadow-none print:p-0 space-y-6 text-slate-900 text-xs">
+      <div
+        id="pnl-statement-details"
+        className={`${statementExpanded ? "" : "hidden"} bg-white p-8 sm:p-10 rounded-2xl border border-slate-200 shadow-xs print:block print:border-none print:shadow-none print:p-0 space-y-6 text-slate-900 text-xs`}
+      >
         {/* Printable Header */}
         <div className="text-center border-b-2 border-[#174D3C] pb-4 space-y-1">
           <h2 className="text-xl font-bold text-[#174D3C] uppercase tracking-wide">

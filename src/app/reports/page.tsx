@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { DashboardAnalytics } from "@/types/api";
 import { PageContainer } from "@/components/layout/page-container";
+import { PrintDocument, PrintTable, printAmount, printPeriod } from "@/components/reports/print-document";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatCard } from "@/components/ui/stat-card";
 import { ContentCard } from "@/components/ui/content-card";
@@ -14,6 +15,7 @@ import {
   DollarSign,
   ArrowRight,
   Layers,
+  Sprout,
   Scale,
   ClipboardList,
 } from "lucide-react";
@@ -22,6 +24,7 @@ import Link from "next/link";
 export default function ReportsPage() {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+  const [period, setPeriod] = useState("All dates");
   const [analytics, setAnalytics] = useState<DashboardAnalytics | null>(null);
 
   const fetchAnalytics = useCallback(async () => {
@@ -33,7 +36,9 @@ export default function ReportsPage() {
 
     const res = await fetch(url);
     const data = await res.json();
+    if (!res.ok) return;
     setAnalytics(data);
+    setPeriod(printPeriod(startDate, endDate));
   }, [endDate, startDate]);
 
   useEffect(() => {
@@ -62,12 +67,32 @@ export default function ReportsPage() {
   const { kpis, plotPnL, cropPnL } = analytics;
 
   return (
-    <PageContainer>
+    <PageContainer className="print-report-page">
+      <PrintDocument title="Financial & Operational Report" metadata={[["Period", period]]} landscape>
+        <PrintTable
+          title="Estate Summary"
+          headers={["Gross Revenue (INR)", "Operating Expenses (INR)", "Net Profit / Loss (INR)"]}
+          numeric={[0, 1, 2]}
+          rows={[{ id: "summary", cells: [kpis.totalRevenue, kpis.totalExpenses, kpis.netProfit].map(printAmount) }]}
+        />
+        <PrintTable
+          title="Plot-wise Profitability"
+          headers={["Plot", "Revenue (INR)", "Expenses (INR)", "Net Profit / Loss (INR)"]}
+          numeric={[1, 2, 3]}
+          rows={plotPnL.map((row) => ({ id: row.plot, cells: [row.plot, ...[row.Revenue, row.Expense, row.NetProfit].map(printAmount)] }))}
+        />
+        <PrintTable
+          title="Crop-wise Performance"
+          headers={["Crop", "Revenue (INR)", "Expenses (INR)", "Net Profit / Loss (INR)"]}
+          numeric={[1, 2, 3]}
+          rows={cropPnL.map((row) => ({ id: row.crop, cells: [row.crop, ...[row.Revenue, row.Expense, row.NetProfit].map(printAmount)] }))}
+        />
+      </PrintDocument>
       <PageHeader
         title="Financial & Operational Reports"
         description="Comprehensive audit of estate revenues, expenditures, plot profitability, and operational performance."
         breadcrumbs={[
-          { label: "Financial Reports", href: "/reports" },
+          { label: "Report", href: "/reports" },
           { label: "Analytics Overview" },
         ]}
         actions={
@@ -100,7 +125,7 @@ export default function ReportsPage() {
       />
 
       {/* Direct Report Module Navigation Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 print:hidden">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 print:hidden">
         <Link
           href="/reports/pnl"
           className="group p-4 bg-white hover:bg-slate-50/80 rounded-xl border border-slate-200 shadow-xs transition-all flex items-center justify-between"
@@ -142,7 +167,23 @@ export default function ReportsPage() {
         </Link>
 
         <Link
-          href="/reports/stock-inventory"
+          href="/reports/plot-crop"
+          className="group p-4 bg-white hover:bg-slate-50/80 rounded-xl border border-slate-200 shadow-xs transition-all flex items-center justify-between"
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 shrink-0 rounded-lg bg-[#EAF3EE] text-[#174D3C] flex items-center justify-center">
+              <Sprout className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="text-sm font-semibold text-slate-900 group-hover:text-[#174D3C]">Plot Crop</div>
+              <div className="text-xs text-slate-500">Plots, crops, and crop cycle P&L</div>
+            </div>
+          </div>
+          <ArrowRight className="w-4 h-4 shrink-0 text-slate-400 group-hover:text-[#174D3C] group-hover:translate-x-0.5 transition-all" />
+        </Link>
+
+        <Link
+          href="/reports/inventory"
           className="group p-4 bg-white hover:bg-slate-50/80 rounded-xl border border-slate-200 shadow-xs transition-all flex items-center justify-between"
         >
           <div className="flex items-center gap-3">
@@ -151,10 +192,10 @@ export default function ReportsPage() {
             </div>
             <div>
               <div className="text-sm font-semibold text-slate-900 group-hover:text-amber-700 transition-colors">
-                Stock Inventory & Valuation
+                Inventory
               </div>
               <div className="text-xs text-slate-500">
-                Closing balances, reorder alerts & valuations
+                Opening value, consumption, and closing stock
               </div>
             </div>
           </div>
@@ -165,18 +206,21 @@ export default function ReportsPage() {
       {/* Summary KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <StatCard
+          variant="emerald"
           title="Total Estate Revenue"
           description="All crop sales & harvests"
           value={`₹${kpis.totalRevenue.toLocaleString()}`}
-          icon={<TrendingUp className="w-5 h-5 text-emerald-600" />}
+          icon={<TrendingUp className="w-5 h-5" />}
         />
         <StatCard
+          variant="rose"
           title="Total Operating Expense"
           description="Labor, inputs & farm overheads"
           value={`₹${kpis.totalExpenses.toLocaleString()}`}
-          icon={<TrendingDown className="w-5 h-5 text-rose-600" />}
+          icon={<TrendingDown className="w-5 h-5" />}
         />
         <StatCard
+          variant="blue"
           title="Net PWCW Profit"
           description={kpis.netProfit >= 0 ? "Operating Profit" : "Operating Loss"}
           value={`₹${kpis.netProfit.toLocaleString()}`}

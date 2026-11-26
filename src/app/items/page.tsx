@@ -363,21 +363,25 @@ export default function PlotOperationItemsPage() {
       {/* KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <StatCard
+          variant="blue"
           title="Total Registered Items"
           value={stats.totalItems.toString()}
           subtitle="Operational supplies & inputs"
         />
         <StatCard
+          variant="cyan"
           title="Assigned Item Codes"
           value={stats.codedItems.toString()}
           subtitle="Unique operational SKU codes"
         />
         <StatCard
+          variant="emerald"
           title="Active Farm Items"
           value={stats.activeItems.toString()}
           subtitle="Ready for field application"
         />
         <StatCard
+          variant="violet"
           title="Supply Categories"
           value={stats.categoriesCount.toString()}
           subtitle="Fertilizers, seeds, diesel & tools"
