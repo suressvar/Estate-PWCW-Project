@@ -3,11 +3,17 @@
 import { ChevronRight, Menu } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import React from "react";
+import React, { useEffect, useState } from "react";
 
 interface TopbarProps {
   onOpenMobileMenu?: () => void;
 }
+
+const roleDisplayLabels: Record<string, string> = {
+  ADMIN: "Administrator",
+  MANAGER: "Manager",
+  FIELD_STAFF: "Field Staff",
+};
 
 // Map path segments to readable titles
 const segmentTitles: Record<string, string> = {
@@ -61,6 +67,29 @@ const segmentTitles: Record<string, string> = {
 
 export function Topbar({ onOpenMobileMenu }: TopbarProps) {
   const pathname = usePathname();
+  const [currentUser, setCurrentUser] = useState<{ username: string; role: string } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/auth/me")
+      .then(async (res) => {
+        if (!res.ok) return null;
+        return (await res.json()) as { username?: string; role?: string };
+      })
+      .then((data) => {
+        if (!cancelled && data?.username && data?.role) {
+          setCurrentUser({ username: data.username, role: data.role });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [pathname]);
+
+  const displayName = currentUser?.username || "Administrator";
+  const displayRole = currentUser ? roleDisplayLabels[currentUser.role] || currentUser.role : "Estate Owner";
+  const initials = displayName.slice(0, 2).toUpperCase() || "AD";
 
   // Generate breadcrumbs from pathname
   const segments = pathname.split("/").filter(Boolean);
@@ -116,12 +145,12 @@ export function Topbar({ onOpenMobileMenu }: TopbarProps) {
         {/* User Identity Preview */}
         <div className="flex items-center gap-2.5 pl-1">
           <div className="w-8 h-8 rounded-lg bg-[#174D3C] text-white flex items-center justify-center font-bold text-xs shadow-xs">
-            AD
+            {initials}
           </div>
           <div className="hidden md:flex flex-col text-left leading-none">
-            <span className="text-xs font-semibold text-slate-900">Administrator</span>
+            <span className="text-xs font-semibold text-slate-900">{displayName}</span>
             <span className="text-[10px] font-medium text-slate-500 uppercase tracking-wider mt-0.5">
-              Estate Owner
+              {displayRole}
             </span>
           </div>
         </div>

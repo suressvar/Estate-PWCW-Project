@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { DashboardAnalytics } from "@/types/api";
+import { fetchDashboardAnalytics } from "@/lib/http-client";
 import { PageHeader } from "@/components/ui/page-header";
 import { PageContainer } from "@/components/ui/page-container";
 import { StatCard } from "@/components/ui/stat-card";
@@ -27,6 +28,7 @@ export default function DashboardPage() {
   const [selectedPlotDrill, setSelectedPlotDrill] = useState("");
   const [analytics, setAnalytics] = useState<DashboardAnalytics | null>(null);
   const [loading, setLoading] = useState(true);
+  const [analyticsError, setAnalyticsError] = useState("");
   const [currentDateTime, setCurrentDateTime] = useState<Date | null>(null);
 
   useEffect(() => {
@@ -46,32 +48,25 @@ export default function DashboardPage() {
     };
   }, []);
 
-  const fetchAnalytics = useCallback(async () => {
+  const fetchAnalytics = useCallback(async (signal?: AbortSignal) => {
+    setLoading(true);
+    setAnalyticsError("");
     try {
-      setLoading(true);
-      const res = await fetch("/api/analytics");
-      const data = await res.json();
-      setAnalytics(data);
-      if (data.plotDrillDown && data.plotDrillDown.length > 0 && !selectedPlotDrill) {
-        setSelectedPlotDrill(data.plotDrillDown[0].plotName);
-      }
-    } catch (e) {
-      console.error("Failed to load analytics", e);
+      const data = await fetchDashboardAnalytics(undefined, signal);
+      if (!signal?.aborted) setAnalytics(data);
+    } catch (error) {
+      if (!signal?.aborted) setAnalyticsError(error instanceof Error ? error.message : "Analytics is unavailable. Try again.");
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
-  }, [selectedPlotDrill]);
+  }, []);
 
   useEffect(() => {
-    let dispose: void | (() => void);
-    const pending = setTimeout(() => {
-      dispose = (() => {
-        fetchAnalytics();
-      })();
-    }, 0);
+    const controller = new AbortController();
+    const pending = setTimeout(() => void fetchAnalytics(controller.signal), 0);
     return () => {
       clearTimeout(pending);
-      if (typeof dispose === "function") dispose();
+      controller.abort();
     };
   }, [fetchAnalytics]);
 
@@ -88,19 +83,19 @@ export default function DashboardPage() {
     );
   }
 
-  const { kpis, plotPnL, cropPnL, plotDrillDown } = analytics || {
-    kpis: {
-      totalRevenue: 0,
-      totalExpenses: 0,
-      netProfit: 0,
-      currentFertilizerStockKg: 0,
-      currentDieselStockLiters: 0,
-    },
-    plotPnL: [],
-    cropPnL: [],
-    fuelEfficiency: [],
-    plotDrillDown: [],
-  };
+  if (!analytics) {
+    return (
+      <PageContainer>
+        <PageHeader title="Executive Dashboard" />
+        <div role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          <p>{analyticsError}</p>
+          <button type="button" className="mt-2 font-semibold underline" onClick={() => void fetchAnalytics()}>Retry</button>
+        </div>
+      </PageContainer>
+    );
+  }
+
+  const { kpis, plotPnL, cropPnL, plotDrillDown } = analytics;
 
   const activeDrillData =
     plotDrillDown.find((d) => d.plotName === selectedPlotDrill) || plotDrillDown[0];
@@ -137,7 +132,8 @@ export default function DashboardPage() {
             </div>
 
             <button
-              onClick={() => fetchAnalytics()}
+              onClick={() => void fetchAnalytics()}
+              disabled={loading}
               className="p-1.5 bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 border border-slate-200/90 rounded-lg transition-colors shadow-2xs"
               title="Refresh Analytics"
             >
@@ -147,6 +143,12 @@ export default function DashboardPage() {
         }
       />
 
+
+      {analyticsError && (
+        <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+          {analyticsError} Showing previously loaded figures.
+        </p>
+      )}
 
       {/* 2. Structured 3-Column KPI Grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -486,7 +488,7 @@ export default function DashboardPage() {
           <div className="flex items-center gap-2">
             <label className="text-xs text-slate-500 font-medium">Select Plot:</label>
             <select
-              value={selectedPlotDrill}
+              value={activeDrillData?.plotName ?? ""}
               onChange={(e) => setSelectedPlotDrill(e.target.value)}
               className="text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1 text-slate-800 font-medium focus:outline-none focus:ring-1 focus:ring-[#174D3C]"
             >

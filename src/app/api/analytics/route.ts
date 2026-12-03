@@ -1,27 +1,37 @@
-import { getCrops,getPlots } from "@/lib/master-data";
-import {
-getDieselLogs,
-getFertilizerLogs,
-getGeneralPurchaseLogs,
-getLaborLogs,
-getMachineryLogs,
-getProductionLogs,
-getSalesLogs,
-} from "@/lib/transaction-logs";
+import { getDatabase } from "@/lib/db-storage";
 import { NextResponse } from "next/server";
 
+export type AnalyticsData = ReturnType<typeof summarizeAnalytics>;
+
 export async function GET(request: Request) {
+  let database: ReturnType<typeof getDatabase>;
+  try {
+    database = getDatabase();
+  } catch (error) {
+    console.error("Analytics database read failed", error);
+    return NextResponse.json({ error: "Analytics is unavailable. Check the PostgreSQL connection and try again." }, { status: 503 });
+  }
+
+  try {
+    return NextResponse.json(summarizeAnalytics(request, database));
+  } catch (error) {
+    console.error("Analytics calculation failed", error);
+    return NextResponse.json({ error: "Analytics could not be calculated. Try again." }, { status: 500 });
+  }
+}
+
+function summarizeAnalytics(request: Request, database: ReturnType<typeof getDatabase>) {
   const { searchParams } = new URL(request.url);
   const startDate = searchParams.get("startDate");
   const endDate = searchParams.get("endDate");
 
-  const fert = getFertilizerLogs().filter((l) => isWithinDateRange(l.date, startDate, endDate));
-  const diesel = getDieselLogs().filter((l) => isWithinDateRange(l.date, startDate, endDate));
-  const mach = getMachineryLogs().filter((l) => isWithinDateRange(l.date, startDate, endDate));
-  const labor = getLaborLogs().filter((l) => isWithinDateRange(l.date, startDate, endDate));
-  const prod = getProductionLogs().filter((l) => isWithinDateRange(l.date, startDate, endDate));
-  const sales = getSalesLogs().filter((l) => isWithinDateRange(l.date, startDate, endDate));
-  const gen = getGeneralPurchaseLogs().filter((l) => isWithinDateRange(l.date, startDate, endDate));
+  const fert = database.fertilizerLogs.filter((l) => isWithinDateRange(l.date, startDate, endDate));
+  const diesel = database.dieselLogs.filter((l) => isWithinDateRange(l.date, startDate, endDate));
+  const mach = database.machineryLogs.filter((l) => isWithinDateRange(l.date, startDate, endDate));
+  const labor = database.laborLogs.filter((l) => isWithinDateRange(l.date, startDate, endDate));
+  const prod = database.productionLogs.filter((l) => isWithinDateRange(l.date, startDate, endDate));
+  const sales = database.salesLogs.filter((l) => isWithinDateRange(l.date, startDate, endDate));
+  const gen = database.generalPurchaseLogs.filter((l) => isWithinDateRange(l.date, startDate, endDate));
 
   // 1. Stock Computations (Sum of purchases - Sum of consumption)
   const fertPurchasedKg = fert.filter((f) => f.transactionType === "PURCHASE").reduce((acc, f) => acc + f.quantityKg, 0);
@@ -41,7 +51,7 @@ export async function GET(request: Request) {
   const netProfit = totalRevenue - totalExpenses;
 
   // 3. Plot-wise P&L
-  const allPlots = getPlots();
+  const allPlots = database.plots;
   const plotPnL = allPlots.map((p) => {
     const pSales = sales.filter((s) => s.plotName === p.name).reduce((acc, s) => acc + s.value, 0);
     const pFert = fert.filter((f) => f.plotName === p.name && f.transactionType === "CONSUMPTION").reduce((acc, f) => acc + f.cost, 0);
@@ -57,7 +67,7 @@ export async function GET(request: Request) {
   });
 
   // 4. Crop-wise P&L
-  const allCrops = getCrops();
+  const allCrops = database.crops;
   const cropPnL = allCrops.map((c) => {
     const cSales = sales.filter((s) => s.cropActivityName === c.name).reduce((acc, s) => acc + s.value, 0);
     const cFert = fert.filter((f) => f.cropActivityName === c.name && f.transactionType === "CONSUMPTION").reduce((acc, f) => acc + f.cost, 0);
@@ -98,7 +108,7 @@ export async function GET(request: Request) {
     general: gen.filter((g) => g.plotName === p.name),
   }));
 
-  return NextResponse.json({
+  return {
     kpis: {
       totalRevenue,
       totalExpenses,
@@ -110,7 +120,7 @@ export async function GET(request: Request) {
     cropPnL,
     fuelEfficiency,
     plotDrillDown,
-  });
+  };
 }
 
 function isWithinDateRange(logDate: string, startDate?: string | null, endDate?: string | null) {

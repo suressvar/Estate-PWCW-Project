@@ -1,6 +1,5 @@
 import type { FeedPurchase,MedicinePurchase,OtherSaleItem,OtherVoucher,VaccinePurchase } from '@/lib/db-storage';
-import type { NextResponse } from 'next/server';
-export type DashboardAnalytics = Awaited<ReturnType<typeof import('@/app/api/analytics/route').GET>> extends NextResponse<infer T> ? T : never;
+export type { AnalyticsData as DashboardAnalytics } from '@/app/api/analytics/route';
 export type SalesAnalytics = ReturnType<typeof import('@/lib/sales-data').calculateSalesAnalytics>;
 export type ModuleStockSummary = ReturnType<typeof import('@/lib/godown-data').getModuleStockSummary>;
 export type AttendanceSummary = ReturnType<typeof import('@/lib/hr-data').getAttendanceSummary>;

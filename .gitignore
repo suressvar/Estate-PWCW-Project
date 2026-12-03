@@ -76,3 +76,5 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+/data/postgres-local/
+/data/postgres-local.log

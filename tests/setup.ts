@@ -22,7 +22,7 @@ beforeEach(() => {
     'godownMovements', 'parties', 'dailyLogs', 'cropCycles', 'cropExpenses',
     'cropIncomes', 'workers', 'workerAttendances', 'workerActivityLogs',
     'wageEntries', 'machines', 'machineUsageLogs', 'generalExpenses',
-    'pettyCashLedger', 'operationItems', 'cropCategories', 'groupTypes',
+    'pettyCashLedger', 'operationItems', 'userAccounts', 'cropCategories', 'groupTypes',
     'purchaseCategories', 'salesCategories',
   ];
   state.db = Object.fromEntries(arrays.map(key => [key, []])) as unknown as EstateDatabase;

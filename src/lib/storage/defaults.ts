@@ -326,6 +326,7 @@ export const defaultSeedData: EstateDatabase = {
       updatedAt: "2026-08-20T12:00:00Z",
     },
   ],
+  userAccounts: [],
 };
 
 export const emptyDatabaseState: EstateDatabase = {
@@ -371,6 +372,7 @@ export const emptyDatabaseState: EstateDatabase = {
   machineUsageLogs: [],
   generalExpenses: [],
   pettyCashLedger: [],
+  userAccounts: [],
   cropCategories: [...DEFAULT_CROP_CATEGORIES],
   groupTypes: [...DEFAULT_GROUP_TYPES],
   purchaseCategories: [...DEFAULT_PURCHASE_CATEGORIES],

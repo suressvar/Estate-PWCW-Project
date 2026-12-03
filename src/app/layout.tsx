@@ -2,6 +2,8 @@ import { AppShell } from "@/components/app-shell";
 import type { Metadata } from "next";
 import "./globals.css";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Estate - PWCW Management System",
   description: "Plot, Crop, Water, and Labor Management Application",
@@ -21,6 +23,3 @@ export default function RootLayout({
   );
 
 }
-
-
-

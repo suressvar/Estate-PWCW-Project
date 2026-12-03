@@ -32,6 +32,26 @@ describe('server credentials and signed sessions', () => {
   });
 });
 describe('request access control', () => {
+  it('uses the configured HTTPS origin behind the reverse proxy', async () => {
+    vi.stubEnv('ESTATE_PUBLIC_ORIGIN', 'https://estate.example');
+    vi.resetModules();
+    const { POST } = await import('../src/app/api/auth/login/route');
+    const headers = { Origin: 'https://estate.example', 'Content-Type': 'application/json' };
+    const login = await POST(new NextRequest('http://app:3000/api/auth/login', {
+      method: 'POST', headers, body: JSON.stringify({ username: 'Admin', password }),
+    }));
+    expect(login.status).toBe(200);
+    expect(login.headers.get('set-cookie')).toMatch(/; Secure/i);
+
+    const redirect = await proxy(new NextRequest('http://app:3000/workers'));
+    expect(redirect.headers.get('location')).toBe('https://estate.example/login');
+
+    const cookie = `${SESSION_COOKIE}=${createSession('Admin')}`;
+    const mutation = await proxy(new NextRequest('http://app:3000/api/plots', {
+      method: 'POST', headers: { ...headers, Cookie: cookie }, body: '{}',
+    }));
+    expect(mutation.status).toBe(200);
+  });
   it('throttles repeated sign-in failures despite spoofed IP headers', async () => {
     vi.resetModules();
     const { POST } = await import('../src/app/api/auth/login/route');

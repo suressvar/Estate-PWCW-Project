@@ -4,15 +4,16 @@ import { NextResponse,type NextRequest } from 'next/server';
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const originBase = process.env.ESTATE_PUBLIC_ORIGIN || request.nextUrl.origin;
   const session = readSession(request.cookies.get(SESSION_COOKIE)?.value);
   if (pathname === '/api/auth/login') return NextResponse.next();
-  if (pathname === '/login') return session ? NextResponse.redirect(new URL('/', request.url)) : NextResponse.next();
+  if (pathname === '/login') return session ? NextResponse.redirect(new URL('/', originBase)) : NextResponse.next();
   if (!session) return pathname.startsWith('/api/')
     ? NextResponse.json({ error: 'Sign in to continue.' }, { status: 401 })
-    : NextResponse.redirect(new URL('/login', request.url));
+    : NextResponse.redirect(new URL('/login', originBase));
   if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method)) {
     const origin = request.headers.get('origin');
-    if ((origin && origin !== request.nextUrl.origin) || request.headers.get('sec-fetch-site') === 'cross-site') {
+    if ((origin && origin !== originBase) || request.headers.get('sec-fetch-site') === 'cross-site') {
       return NextResponse.json({ error: 'Cross-site changes are not allowed.' }, { status: 403 });
     }
     if (request.body && ['POST', 'PUT', 'PATCH'].includes(request.method)) {

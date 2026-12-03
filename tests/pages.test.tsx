@@ -11,7 +11,7 @@ import { CascadeLogForm } from '../src/components/cascade-log-form';
 
 const navigation = vi.hoisted(() => { const push = vi.fn(); return { pathname: '/', params: {} as Record<string, string>, push, replace: push, back: vi.fn(), refresh: vi.fn() }; });
 vi.mock('next/navigation', () => ({ useRouter: () => navigation, usePathname: () => navigation.pathname, useParams: () => navigation.params, useSearchParams: () => new URLSearchParams(), redirect: (path: string) => navigation.push(path) }));
-vi.mock('next/link', () => ({ default: ({ href, children, prefetch: _prefetch, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { prefetch?: boolean }) => { void _prefetch; return <a href={String(href)} {...props}>{children}</a>; } }));
+vi.mock('next/link', () => ({ default: ({ href, children, prefetch: _prefetch, onNavigate: _onNavigate, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { prefetch?: boolean; onNavigate?: () => void }) => { void _prefetch; void _onNavigate; return <a href={String(href)} {...props}>{children}</a>; } }));
 const pages = import.meta.glob('../src/app/**/page.tsx');
 let active = 0;
 const failures: string[] = [];
@@ -40,6 +40,7 @@ describe('shared navigation and cascade entry behavior', () => {
     render(<AppShell>Dashboard content</AppShell>);
     fireEvent.click(screen.getByRole('button', { name: 'Open Navigation Menu' }));
     fireEvent.click(screen.getByRole('button', { name: 'Plots & Crops' }));
+    expect(screen.getByRole('button', { name: 'Plots & Crops' }).getAttribute('aria-expanded')).toBe('true');
     expect(screen.getByRole('link', { name: 'Plots Master' }).getAttribute('href')).toBe('/plots');
     fireEvent.click(screen.getByRole('button', { name: 'Close Sidebar' }));
     expect(screen.getByText('Dashboard content')).toBeDefined();

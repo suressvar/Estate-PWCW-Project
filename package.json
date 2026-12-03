@@ -18,7 +18,10 @@
     "test:integration": "node scripts/run-test-suites.mjs integration",
     "test:integration:legacy": "node scripts/run-test-suites.mjs legacy",
     "test:cross-browser": "node scripts/run-test-suites.mjs cross",
-    "test:integration:report": "node scripts/generate-software-assessment.mjs"
+    "test:integration:report": "node scripts/generate-software-assessment.mjs",
+    "db:migrate": "node --env-file-if-exists=.env.local scripts/migrate-estate-postgres.mjs",
+    "db:local": "node --env-file-if-exists=.env.local scripts/start-local-postgres.mjs",
+    "predev": "npm run db:local"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",

@@ -81,6 +81,7 @@ export default function GodownPage() {
   const [availableUnits, setAvailableUnits] = useState<ExpenseUnit[]>([]);
 
   // Feedback banner
+  const [loadError, setLoadError] = useState("");
   const [feedback, setFeedback] = useState<{
     type: "success" | "error";
     message: string;
@@ -93,6 +94,7 @@ export default function GodownPage() {
   const [roleName, setRoleName] = useState("Admin");
 
   const fetchData = async () => {
+    setLoadError("");
     try {
       setLoading(true);
       const [gdnRes, plotsRes, pcRes, unitsRes] = await Promise.all([
@@ -102,12 +104,15 @@ export default function GodownPage() {
         fetch("/api/units"),
       ]);
 
-      const gdnData = await gdnRes.json();
-      const plotsData = await plotsRes.json();
-      const pcData = await pcRes.json();
+      const gdnData = await gdnRes.json().catch(() => null);
+      if (!gdnRes.ok || !Array.isArray(gdnData?.items)) {
+        throw new Error(typeof gdnData?.error === "string" ? gdnData.error : "Godown inventory could not load. Try refreshing the page.");
+      }
+      const plotsData = await plotsRes.json().catch(() => null);
+      const pcData = await pcRes.json().catch(() => null);
       const unitsData = await unitsRes.json().catch(() => []);
 
-      setItems(Array.isArray(gdnData.items) ? gdnData.items : []);
+      setItems(gdnData.items);
       if (gdnData.stats) setStats(gdnData.stats);
       setPlots(Array.isArray(plotsData) ? plotsData : []);
       setPlotCrops(Array.isArray(pcData) ? pcData : []);
@@ -121,7 +126,7 @@ export default function GodownPage() {
         if (filtered.length > 0) setSelectedPlotCropId(filtered[0].id);
       }
     } catch (err) {
-      console.error("Failed to load godown data:", err);
+      setLoadError(err instanceof Error ? err.message : "Godown inventory could not load.");
     } finally {
       setLoading(false);
     }
@@ -319,6 +324,18 @@ export default function GodownPage() {
   });
 
   const categories = Array.from(new Set(items.map((i) => i.category))).filter(Boolean);
+
+  if (loadError) {
+    return (
+      <PageContainer>
+        <PageHeader title="Godown & Central Store" />
+        <div role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          <p>{loadError}</p>
+          <button type="button" className="mt-2 font-semibold underline" onClick={() => void fetchData()}>Retry</button>
+        </div>
+      </PageContainer>
+    );
+  }
 
   return (
     <PageContainer>

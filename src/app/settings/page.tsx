@@ -22,8 +22,8 @@ export default function SettingsPage() {
       const res = await fetch("/api/settings/reset", {
         method: "POST",
       });
-      const data = await res.json();
-      if (data.success) {
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success) {
         setSuccess(true);
         setShowConfirmModal(false);
         setTimeout(() => {
@@ -31,7 +31,7 @@ export default function SettingsPage() {
           router.refresh();
         }, 2000);
       } else {
-        setError(data.error || "Failed to reset data.");
+        setError(data?.error || "Failed to reset data. Check the current records before retrying.");
       }
     } catch (err) {
       setError(getErrorMessage(err) || "An unexpected error occurred.");
@@ -62,22 +62,19 @@ export default function SettingsPage() {
                 <Database className="w-3.5 h-3.5 text-[#174D3C]" />
                 Primary Storage Driver
               </span>
-              <p className="text-sm font-bold text-slate-900">Atomic File Storage (JSON)</p>
+              <p className="text-sm font-bold text-slate-900">PostgreSQL</p>
               <p className="text-xs text-slate-500">
-                Synchronous multi-process writer with automated atomic backup and crash recovery.
+                Estate records are stored in PostgreSQL and updated in transactions.
               </p>
             </div>
 
             <div className="p-4 rounded-xl border border-slate-200/90 bg-slate-50/50 space-y-1">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                Storage Health Status
+                Reset Recovery
               </span>
-              <p className="text-sm font-bold text-[#16805D] flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-[#16805D]" />
-                Healthy & Synced
-              </p>
+              <p className="text-sm font-bold text-slate-900">Pre-reset snapshot</p>
               <p className="text-xs text-slate-500">
-                Database locks are verified and responsive across all active tables.
+                Reset saves a recovery snapshot in PostgreSQL before clearing records.
               </p>
             </div>
           </div>
@@ -91,7 +88,7 @@ export default function SettingsPage() {
                   Danger Zone: Reset Application Data
                 </h3>
                 <p className="text-xs text-slate-600">
-                  Purges in-memory records and restores baseline seeds. Creates an automated backup prior to wipe.
+                  Clears active estate records and saves a recovery snapshot. Administrator access is required.
                 </p>
               </div>
 
@@ -119,7 +116,7 @@ export default function SettingsPage() {
               Data Successfully Reset
             </h4>
             <p className="text-xs text-slate-700">
-              All application data stores have been wiped and re-seeded. Redirecting to executive dashboard...
+              Estate records were cleared and a recovery snapshot was saved. Redirecting to the dashboard…
             </p>
           </div>
         </div>
@@ -150,9 +147,9 @@ export default function SettingsPage() {
                 <AlertTriangle className="w-5 h-5" />
               </div>
               <div className="space-y-1">
-                <h3 className="text-sm font-bold text-slate-900">Permanently Delete All Data?</h3>
+                <h3 className="text-sm font-bold text-slate-900">Reset All Estate Records?</h3>
                 <p className="text-xs text-slate-500 leading-relaxed">
-                  This action is irreversible and will delete all plots, crop associations, daily logs, wages, and vouchers in the active session. Are you absolutely sure you want to proceed?
+                  This clears the active database, including plots, daily logs, wages, vouchers, and created user accounts. A recovery snapshot is saved before the reset.
                 </p>
               </div>
             </div>

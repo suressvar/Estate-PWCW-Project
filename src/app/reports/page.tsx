@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { DashboardAnalytics } from "@/types/api";
+import { fetchDashboardAnalytics } from "@/lib/http-client";
 import { PageContainer } from "@/components/layout/page-container";
 import { PrintDocument, PrintTable, printAmount, printPeriod } from "@/components/reports/print-document";
 import { PageHeader } from "@/components/layout/page-header";
@@ -26,40 +27,47 @@ export default function ReportsPage() {
   const [endDate, setEndDate] = useState("");
   const [period, setPeriod] = useState("All dates");
   const [analytics, setAnalytics] = useState<DashboardAnalytics | null>(null);
+  const [analyticsError, setAnalyticsError] = useState("");
+  const [retryCount, setRetryCount] = useState(0);
 
-  const fetchAnalytics = useCallback(async () => {
+  const fetchAnalytics = useCallback(async (signal?: AbortSignal) => {
+    setAnalyticsError("");
     let url = "/api/analytics";
     const params = new URLSearchParams();
     if (startDate) params.append("startDate", startDate);
     if (endDate) params.append("endDate", endDate);
     if (params.toString()) url += `?${params.toString()}`;
 
-    const res = await fetch(url);
-    const data = await res.json();
-    if (!res.ok) return;
-    setAnalytics(data);
-    setPeriod(printPeriod(startDate, endDate));
+    try {
+      const data = await fetchDashboardAnalytics(url, signal);
+      if (signal?.aborted) return;
+      setAnalytics(data);
+      setPeriod(printPeriod(startDate, endDate));
+    } catch (error) {
+      if (!signal?.aborted) setAnalyticsError(error instanceof Error ? error.message : "Analytics is unavailable. Try again.");
+    }
   }, [endDate, startDate]);
 
   useEffect(() => {
-    let dispose: void | (() => void);
-    const pending = setTimeout(() => {
-      dispose = (() => {
-        fetchAnalytics();
-      })();
-    }, 0);
+    const controller = new AbortController();
+    const pending = setTimeout(() => void fetchAnalytics(controller.signal), 0);
     return () => {
       clearTimeout(pending);
-      if (typeof dispose === "function") dispose();
+      controller.abort();
     };
-  }, [startDate, endDate, fetchAnalytics]);
+  }, [fetchAnalytics, retryCount]);
+
+  const loadError = analyticsError && (
+    <div role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 print:hidden">
+      <p>{analyticsError}{analytics ? " Showing the last successfully loaded report." : ""}</p>
+      <button type="button" className="mt-2 font-semibold underline" onClick={() => setRetryCount(count => count + 1)}>Retry</button>
+    </div>
+  );
 
   if (!analytics) {
     return (
       <PageContainer>
-        <div className="py-20 text-center text-xs text-slate-500 font-medium">
-          Generating Financial & Operational Reports...
-        </div>
+        {loadError || <div className="py-20 text-center text-xs text-slate-500 font-medium">Generating Financial & Operational Reports...</div>}
       </PageContainer>
     );
   }
@@ -68,6 +76,7 @@ export default function ReportsPage() {
 
   return (
     <PageContainer className="print-report-page">
+      {loadError}
       <PrintDocument title="Financial & Operational Report" metadata={[["Period", period]]} landscape>
         <PrintTable
           title="Estate Summary"

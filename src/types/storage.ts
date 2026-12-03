@@ -639,6 +639,19 @@ export interface PettyCashLedgerItem {
   updatedAt: string;
 }
 
+export type UserAccountRole = "ADMIN" | "MANAGER" | "FIELD_STAFF";
+
+export interface UserAccountItem {
+  id: string;
+  username: string;
+  fullName?: string;
+  role: UserAccountRole;
+  passwordHash: string;
+  active: boolean;
+  createdAt: string;
+  createdBy?: string;
+}
+
 // Complete Database Schema
 export interface EstateDatabase {
   referenceCounters?: Record<string, number>;
@@ -685,6 +698,7 @@ export interface EstateDatabase {
   generalExpenses?: GeneralExpenseItem[];
   pettyCashLedger?: PettyCashLedgerItem[];
   operationItems?: OperationItem[];
+  userAccounts?: UserAccountItem[];
   cropCategories?: string[];
   groupTypes?: string[];
   purchaseCategories?: string[];

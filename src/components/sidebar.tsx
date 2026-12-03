@@ -265,6 +265,8 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
                 <div key={item.title} className="space-y-0.5">
                   {/* Collapsible Section Header */}
                   <button
+                    type="button"
+                    aria-expanded={isOpen}
                     onClick={() => toggleMenu(item.title)}
                     className={`w-full flex items-center justify-between px-2.5 py-2 text-[13px] rounded-lg transition-all group cursor-pointer ${
                       isAnyChildActive
@@ -304,6 +306,7 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
                           <Link
                             key={child.href}
                             href={child.href}
+                            onNavigate={onMobileClose}
                             prefetch={false}
                             className={`flex items-center gap-2 px-2.5 py-1.5 text-xs rounded-md transition-all ${
                               isChildActive
@@ -331,6 +334,7 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
               <Link
                 key={item.title}
                 href={item.href || "#"}
+                onNavigate={onMobileClose}
                 prefetch={false}
                 className={`flex items-center gap-2.5 px-2.5 py-2 text-[13px] rounded-lg transition-all ${
                   isActive

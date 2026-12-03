@@ -1,54 +1,86 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
-const runFile = promisify(execFile);
-const root = process.cwd();
-let directory: string;
-beforeEach(() => {
-  directory = fs.mkdtempSync(path.join(os.tmpdir(), 'estate-storage-verification-'));
-  fs.writeFileSync(path.join(directory, '.test-only'), 'Disposable test records only.');
+import { expect, it, vi } from "vitest";
+import { NextRequest } from "next/server";
+import { estateSql, jsonbSql } from "../src/lib/storage/postgres.ts";
+import { getDatabase, saveDatabase, withTransaction } from "../src/lib/db-storage";
+import { POST as purchase } from "../src/app/api/purchase-vouchers/route";
+import { POST as issue } from "../src/app/api/godown/issue/route";
+import { GET as analytics } from "../src/app/api/analytics/route";
+import { POST as reset } from "../src/app/api/settings/reset/route";
+import { createSession, getAdminUsername, SESSION_COOKIE } from "../src/lib/auth";
+import { importEstateSnapshot } from "../scripts/migrate-estate-postgres.mjs";
+import { createUserAccount } from "../src/lib/users-data";
+import { seedTestDatabase } from "../scripts/test-postgres.mjs";
+
+vi.unmock("../src/lib/db-storage");
+vi.mock("../src/lib/storage/postgres.ts", async importOriginal => {
+  const original = await importOriginal<typeof import("../src/lib/storage/postgres.ts")>();
+  if (!process.env.ESTATE_TEST_PGDATA) return original;
+  const { singleUserEstateSql } = await import("./helpers/postgres-single");
+  return { ...original, estateSql: singleUserEstateSql };
 });
-afterEach(() => {
-  const resolved = path.resolve(directory);
-  if (path.dirname(resolved) !== path.resolve(os.tmpdir()) || !path.basename(resolved).startsWith('estate-storage-verification-') || !fs.existsSync(path.join(resolved, '.test-only'))) throw new Error('Unsafe test cleanup target.');
-  fs.rmSync(resolved, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 });
-});
-const run = (mode: string) => runFile(process.execPath, ['--experimental-strip-types', path.join(root, 'tests/helpers/storage-child.mjs'), path.join(root, 'src/lib/db-storage.ts'), mode], { cwd: directory, timeout: 15000 });
-const dataPath = () => path.join(directory, 'data', 'estate-storage.json');
-describe('real disk recovery and separate writer processes', () => {
-  it('recovers the exact pre-reset estate records from a real dated backup after restart', async () => {
-    await run('init'); const original = fs.readFileSync(dataPath(), 'utf8');
-    await run('rollback'); expect(fs.readFileSync(dataPath(), 'utf8')).toBe(original);
-    await run('reset'); expect(JSON.parse(fs.readFileSync(dataPath(), 'utf8')).plots).toEqual([]);
-    const backupDir = path.join(directory, 'data', 'backups');
-    const backup = fs.readdirSync(backupDir).find(name => JSON.parse(fs.readFileSync(path.join(backupDir, name), 'utf8')).plots.some((plot: { id: string }) => plot.id === 'recovery'));
-    expect(backup).toBeTruthy();
-    fs.copyFileSync(path.join(backupDir, backup!), dataPath());
-    expect(JSON.parse((await run('read')).stdout)).toEqual(JSON.parse(original).plots);
-    expect(fs.existsSync(path.join(directory, 'data', 'estate-storage.lock'))).toBe(false);
-  }, 30000);
-  it('serializes 120 writes from three independent processes without lost updates', async () => {
-    await run('init');
-    const results = await Promise.allSettled([run('increment'), run('increment'), run('increment')]);
-    for (const result of results) if (result.status === 'rejected') throw result.reason;
-    expect(JSON.parse(fs.readFileSync(dataPath(), 'utf8')).plots[0].areaAcres).toBe(121);
-    expect(JSON.parse(fs.readFileSync(`${dataPath()}.bak`, 'utf8')).plots[0].areaAcres).toBe(120);
-    expect(fs.existsSync(path.join(directory, 'data', 'estate-storage.lock'))).toBe(false);
-  }, 30000);
-  it('refuses a retained writer lock and preserves the original file', async () => {
-    await run('init'); const original = fs.readFileSync(dataPath(), 'utf8');
-    fs.writeFileSync(path.join(directory, 'data', 'estate-storage.lock'), '');
-    await expect(run('increment')).rejects.toThrow(/busy/);
-    expect(fs.readFileSync(dataPath(), 'utf8')).toBe(original);
-  }, 30000);
-  it('preserves corrupt bytes and the valid backup during startup failure', async () => {
-    await run('init'); const backup = fs.readFileSync(`${dataPath()}.bak`, 'utf8');
-    fs.writeFileSync(dataPath(), '{corrupt');
-    await expect(run('read')).rejects.toThrow(/unreadable/);
-    expect(fs.readFileSync(dataPath(), 'utf8')).toBe('{corrupt');
-    expect(fs.readFileSync(`${dataPath()}.bak`, 'utf8')).toBe(backup);
-  }, 30000);
-});
+
+const request = (path: string, body: unknown, username?: string) =>
+  new NextRequest(`http://localhost${path}`, {
+    method: "POST", body: JSON.stringify(body),
+    headers: username ? { Cookie: `${SESSION_COOKIE}=${createSession(username)}` } : {},
+  });
+
+it.skipIf(process.env.ESTATE_RUN_POSTGRES_TESTS !== "1")(
+  "migrates, writes, rolls back, resets and restores estate records in PostgreSQL",
+  async () => {
+    vi.stubEnv("ESTATE_SESSION_SECRET", "disposable-postgres-integration-test-only");
+    vi.stubEnv("DATABASE_URL", process.env.ESTATE_TEST_DATABASE_URL);
+    try {
+      seedTestDatabase();
+      estateSql("DELETE FROM public.estate_state;");
+      const marker = "PostgreSQL integration supplies";
+      const source = { plots: [], crops: [], godownItems: [], generalPurchaseLogs: [] };
+      importEstateSnapshot(source);
+      importEstateSnapshot(source);
+      expect(() => importEstateSnapshot({ ...source, plots: [{ id: "different" }] })).toThrow(/different estate records/);
+
+      const stale = getDatabase();
+      const response = await purchase(request("/api/purchase-vouchers", {
+        vendorName: "Integration Supplier", vendorBillNo: "PG-INTEGRATION",
+        items: [{ description: marker, quantity: 5, unit: "units", rate: 10, amount: 50 }],
+        cost: 50,
+      }));
+      expect(response.status, await response.clone().text()).toBe(201);
+      const stock = getDatabase().godownItems?.find(item => item.name === marker);
+      expect(stock?.availableQuantity).toBe(5);
+      expect(() => saveDatabase(stale)).toThrow(/changed in another request/);
+
+      const issued = await issue(request("/api/godown/issue", {
+        godownItemId: stock?.id, destinationMenu: "General Purchases / Plot Ops", quantity: 2,
+      }));
+      expect(issued.status, await issued.clone().text()).toBe(200);
+      const metrics = await analytics(new Request("http://localhost/api/analytics"));
+      expect(metrics.status).toBe(200);
+      expect((await metrics.json()).kpis.totalExpenses).toBe(50);
+      expect(getDatabase().godownItems?.find(item => item.id === stock?.id)?.availableQuantity).toBe(3);
+
+      expect(() => withTransaction(() => {
+        const db = getDatabase();
+        db.generalPurchaseLogs.length = 0;
+        saveDatabase(db);
+        throw new Error("Rejected");
+      })).toThrow("Rejected");
+      createUserAccount({ username: "field-test", password: "disposable-test-only", role: "FIELD_STAFF" }, getAdminUsername());
+      expect((await reset(request("/api/settings/reset", {}, "field-test"))).status).toBe(403);
+      const before = getDatabase();
+      expect(before.generalPurchaseLogs).toHaveLength(1);
+
+      expect((await reset(request("/api/settings/reset", {}))).status).toBe(401);
+      const cleared = await reset(request("/api/settings/reset", {}, getAdminUsername()));
+      expect(cleared.status, await cleared.clone().text()).toBe(200);
+      expect(getDatabase().generalPurchaseLogs).toEqual([]);
+      const saved = estateSql("SELECT payload::text FROM public.estate_reset_history ORDER BY revision DESC LIMIT 1;");
+      expect(JSON.parse(saved).generalPurchaseLogs).toEqual(before.generalPurchaseLogs);
+      estateSql(`UPDATE public.estate_state SET payload = ${jsonbSql(JSON.parse(saved))}, revision = revision + 1 WHERE singleton;`);
+      expect(getDatabase()).toEqual(before);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  },
+  180_000,
+);

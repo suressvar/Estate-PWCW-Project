@@ -1,3 +1,4 @@
+import { withTransaction } from "@/lib/db-storage";
 import { errorMessage as getErrorMessage } from "@/lib/errors";
 import { addGodownItem,getGodownItems,getGodownStats } from "@/lib/godown-data";
 import { finiteNumber,positiveNumber,ValidationError } from '@/lib/validation';
@@ -5,9 +6,7 @@ import { NextResponse } from "next/server";
 
 export async function GET() {
   try {
-    const items = getGodownItems();
-    const stats = getGodownStats();
-    return NextResponse.json({ items, stats });
+    return withTransaction(() => NextResponse.json({ items: getGodownItems(), stats: getGodownStats() }));
   } catch (err) {
     return NextResponse.json({ error: getErrorMessage(err) }, { status: 500 });
   }
