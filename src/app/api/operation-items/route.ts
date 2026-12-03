@@ -1,3 +1,4 @@
+import { estateRoute } from "@/lib/estate-route";
 import { errorMessage as getErrorMessage } from "@/lib/errors";
 import {
 assignItemCode,
@@ -11,7 +12,7 @@ OPERATION_ITEM_CATEGORIES,
 import { ValidationError } from '@/lib/validation';
 import { NextRequest,NextResponse } from "next/server";
 
-export async function GET(req: NextRequest) {
+export const GET = estateRoute(async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const category = searchParams.get("category") || undefined;
@@ -46,9 +47,9 @@ export async function GET(req: NextRequest) {
       { status: err instanceof ValidationError || err instanceof SyntaxError ? 400 : 500 }
     );
   }
-}
+});
 
-export async function POST(req: NextRequest) {
+export const POST = estateRoute(async function POST(req: NextRequest) {
   try {
     const body = await req.json();
 
@@ -91,4 +92,4 @@ export async function POST(req: NextRequest) {
       { status: err instanceof ValidationError || err instanceof SyntaxError ? 400 : 500 }
     );
   }
-}
+});

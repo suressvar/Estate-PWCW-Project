@@ -1,18 +1,19 @@
+import { estateRoute } from "@/lib/estate-route";
 import { withTransaction } from "@/lib/db-storage";
 import { errorMessage as getErrorMessage } from "@/lib/errors";
 import { addGodownItem,getGodownItems,getGodownStats } from "@/lib/godown-data";
 import { finiteNumber,positiveNumber,ValidationError } from '@/lib/validation';
 import { NextResponse } from "next/server";
 
-export async function GET() {
+export const GET = estateRoute(async function GET() {
   try {
     return withTransaction(() => NextResponse.json({ items: getGodownItems(), stats: getGodownStats() }));
   } catch (err) {
     return NextResponse.json({ error: getErrorMessage(err) }, { status: 500 });
   }
-}
+});
 
-export async function POST(request: Request) {
+export const POST = estateRoute(async function POST(request: Request) {
   try {
     const body = await request.json();
     if (!body.name || !body.name.trim()) {
@@ -38,8 +39,8 @@ export async function POST(request: Request) {
   } catch (err) {
     return NextResponse.json({ error: getErrorMessage(err) }, { status: err instanceof ValidationError || err instanceof SyntaxError ? 400 : 500 });
   }
-}
+});
 
-export async function DELETE() {
+export const DELETE = estateRoute(async function DELETE() {
   return NextResponse.json({ error: 'Bulk stock deletion is disabled to preserve financial history. Use the backed-up reset in Settings when intentionally resetting the entire estate.' }, { status: 409 });
-}
+});

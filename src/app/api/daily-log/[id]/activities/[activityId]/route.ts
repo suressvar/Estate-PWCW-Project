@@ -1,8 +1,9 @@
+import { estateRoute } from "@/lib/estate-route";
 import { deleteWorkActivity,updateActivityStatus } from "@/lib/daily-log-data";
 import { errorMessage as getErrorMessage } from "@/lib/errors";
 import { NextResponse } from "next/server";
 
-export async function PATCH(
+export const PATCH = estateRoute(async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string; activityId: string }> }
 ) {
@@ -33,9 +34,9 @@ export async function PATCH(
       { status: 400 }
     );
   }
-}
+});
 
-export async function DELETE(
+export const DELETE = estateRoute(async function DELETE(
   request: Request,
   { params }: { params: Promise<{ id: string; activityId: string }> }
 ) {
@@ -49,4 +50,4 @@ export async function DELETE(
   } catch (err) {
     return NextResponse.json({ error: getErrorMessage(err) }, { status: 400 });
   }
-}
+});

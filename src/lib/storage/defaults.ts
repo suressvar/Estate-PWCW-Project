@@ -372,6 +372,7 @@ export const emptyDatabaseState: EstateDatabase = {
   machineUsageLogs: [],
   generalExpenses: [],
   pettyCashLedger: [],
+  operationStockHistory: [],
   userAccounts: [],
   cropCategories: [...DEFAULT_CROP_CATEGORIES],
   groupTypes: [...DEFAULT_GROUP_TYPES],

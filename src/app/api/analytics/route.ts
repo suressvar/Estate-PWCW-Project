@@ -1,9 +1,10 @@
+import { estateRoute } from "@/lib/estate-route";
 import { getDatabase } from "@/lib/db-storage";
 import { NextResponse } from "next/server";
 
 export type AnalyticsData = ReturnType<typeof summarizeAnalytics>;
 
-export async function GET(request: Request) {
+export const GET = estateRoute(async function GET(request: Request) {
   let database: ReturnType<typeof getDatabase>;
   try {
     database = getDatabase();
@@ -18,7 +19,7 @@ export async function GET(request: Request) {
     console.error("Analytics calculation failed", error);
     return NextResponse.json({ error: "Analytics could not be calculated. Try again." }, { status: 500 });
   }
-}
+});
 
 function summarizeAnalytics(request: Request, database: ReturnType<typeof getDatabase>) {
   const { searchParams } = new URL(request.url);

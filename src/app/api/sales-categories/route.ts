@@ -1,3 +1,4 @@
+import { estateRoute } from "@/lib/estate-route";
 import { errorMessage as getErrorMessage } from "@/lib/errors";
 import {
 addSalesCategory,
@@ -6,16 +7,16 @@ getSalesCategories,
 } from "@/lib/sales-data";
 import { NextResponse } from "next/server";
 
-export async function GET() {
+export const GET = estateRoute(async function GET() {
   try {
     const categories = getSalesCategories();
     return NextResponse.json({ categories });
   } catch (error) {
     return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
-}
+});
 
-export async function POST(req: Request) {
+export const POST = estateRoute(async function POST(req: Request) {
   try {
     const body = await req.json();
     if (!body.category || typeof body.category !== "string") {
@@ -26,9 +27,9 @@ export async function POST(req: Request) {
   } catch (error) {
     return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
-}
+});
 
-export async function DELETE(req: Request) {
+export const DELETE = estateRoute(async function DELETE(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
     const category = searchParams.get("category");
@@ -40,4 +41,4 @@ export async function DELETE(req: Request) {
   } catch (error) {
     return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
-}
+});

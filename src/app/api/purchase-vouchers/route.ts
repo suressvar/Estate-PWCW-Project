@@ -1,14 +1,15 @@
+import { estateRoute } from "@/lib/estate-route";
 import { withTransaction } from "@/lib/db-storage";
 import { finiteNumber, positiveNumber, requiredText, dateKey } from "@/lib/validation";
 import { inwardPurchasedItems } from "@/lib/godown-data";
 import { addGeneralPurchaseLog,deleteGeneralPurchaseLog,getGeneralPurchaseLogs } from "@/lib/transaction-logs";
 import { NextResponse } from "next/server";
 
-export async function GET() {
+export const GET = estateRoute(async function GET() {
   return NextResponse.json(getGeneralPurchaseLogs());
-}
+});
 
-export async function POST(request: Request) {
+export const POST = estateRoute(async function POST(request: Request) {
   try {
   const body = await request.json();
   const cost = Number(body.cost) || Number(body.totalAmount) || Number(body.subtotal) || 0;
@@ -59,9 +60,9 @@ export async function POST(request: Request) {
 
   return NextResponse.json(newLog, { status: 201 });
   } catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : "Unable to save voucher." }, { status: 400 }); }
-}
+});
 
-export async function DELETE(request: Request) {
+export const DELETE = estateRoute(async function DELETE(request: Request) {
   const { searchParams } = new URL(request.url);
   const id = searchParams.get("id");
   if (!id) {
@@ -69,4 +70,4 @@ export async function DELETE(request: Request) {
   }
   try { deleteGeneralPurchaseLog(id); } catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : "Unable to delete voucher." }, { status: 400 }); }
   return NextResponse.json({ success: true });
-}
+});

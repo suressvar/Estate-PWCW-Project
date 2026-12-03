@@ -1,8 +1,9 @@
+import { estateRoute } from "@/lib/estate-route";
 import { deleteExpenseLedger,updateExpenseLedger } from "@/lib/accounting-data";
 import { errorMessage as getErrorMessage } from "@/lib/errors";
 import { NextResponse } from "next/server";
 
-export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
+export const PUT = estateRoute(async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   try {
     const body = await req.json();
@@ -12,10 +13,10 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
   } catch (err) {
     return NextResponse.json({ error: getErrorMessage(err) }, { status: 400 });
   }
-}
+});
 
-export async function DELETE(req: Request, { params }: { params: Promise<{ id: string }> }) {
+export const DELETE = estateRoute(async function DELETE(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const ok = deleteExpenseLedger(id);
   return NextResponse.json({ success: ok });
-}
+});

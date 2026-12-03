@@ -1,13 +1,15 @@
+import { estateRoute } from "@/lib/estate-route";
 import { authenticateCredentials, createSession, SESSION_COOKIE, SESSION_SECONDS } from '@/lib/auth';
 import { readLimitedBody, RequestSizeError } from '@/lib/request-body';
 import { findActiveUserAccount } from '@/lib/users-data';
+import { publicOrigin } from '@/lib/public-origin';
 import { NextRequest, NextResponse } from 'next/server';
 
 const attempts = new Map<string, { count: number; until: number }>();
 
-export async function POST(request: NextRequest) {
+export const POST = estateRoute(async function POST(request: NextRequest) {
   const origin = request.headers.get('origin');
-  const originBase = process.env.ESTATE_PUBLIC_ORIGIN || request.nextUrl.origin;
+  const originBase = publicOrigin(request.nextUrl.origin);
   if ((origin && origin !== originBase) || request.headers.get('sec-fetch-site') === 'cross-site') {
     return NextResponse.json({ error: 'Cross-site sign-in is not allowed.' }, { status: 403 });
   }
@@ -61,7 +63,7 @@ export async function POST(request: NextRequest) {
     });
     response.cookies.set(
       SESSION_COOKIE,
-      createSession(authenticated.username, Date.now(), authenticated.role),
+      createSession(authenticated.username, Date.now(), authenticated.role, authenticated.account),
       {
         httpOnly: true,
         secure: originBase.startsWith('https://'),
@@ -86,4 +88,4 @@ export async function POST(request: NextRequest) {
       { status: error instanceof SyntaxError ? 400 : 503 }
     );
   }
-}
+}, true);

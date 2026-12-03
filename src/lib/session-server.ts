@@ -17,13 +17,13 @@ export function resolveActiveSession(request: NextRequest): ActiveSession | null
   const session = readSession(token);
   if (!session) return null;
 
-  if (session.username === getAdminUsername()) {
+  if (!session.account && session.username === getAdminUsername() && session.role === "ADMIN") {
     return { username: session.username, role: "ADMIN", isSystemAdmin: true };
   }
 
   try {
     const account = findActiveUserAccount(session.username);
-    if (!account) return null;
+    if (!account || session.account?.accountId !== account.id || session.account.sessionVersion !== (account.sessionVersion ?? 0)) return null;
     return { username: account.username, role: account.role, isSystemAdmin: false };
   } catch {
     return null;

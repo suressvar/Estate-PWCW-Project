@@ -1,12 +1,29 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { getDatabase } from "../src/lib/db-storage";
 import { addGodownItem, issueGodownItemToMenu } from "../src/lib/godown-data";
 import { getInventoryReport } from "../src/lib/inventory-report-data";
-import { createOperationItem } from "../src/lib/operation-items-data";
+import { createOperationItem, deleteOperationItem, updateOperationItem } from "../src/lib/operation-items-data";
 import { defaultSeedData } from "../src/lib/storage/defaults";
 import { requestApi } from "./helpers/api";
 
 describe("Inventory report", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("keeps prior closing stock and valuation after a later edit or deletion", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-11-15T12:00:00Z"));
+    const { item } = createOperationItem({ itemCode: "TOOLS", name: "Wrenches", category: "Tools", unit: "pcs", status: "ACTIVE", currentStock: 4, defaultRate: 25 });
+    expect(item).toBeDefined();
+    vi.setSystemTime(new Date("2026-12-03T12:00:00Z"));
+    expect(updateOperationItem(item!.id, { currentStock: 7, defaultRate: 30 }).success).toBe(true);
+    expect(getInventoryReport("2026-11")).toContainEqual(expect.objectContaining({ id: item!.id, closing: 4, closingValue: 100 }));
+    expect(getInventoryReport("2026-12")).toContainEqual(expect.objectContaining({ id: item!.id, opening: 4, closing: 7, closingValue: 210 }));
+    vi.setSystemTime(new Date("2027-01-04T12:00:00Z"));
+    expect(deleteOperationItem(item!.id)).toBe(true);
+    expect(getInventoryReport("2026-12")).toContainEqual(expect.objectContaining({ id: item!.id, closing: 7, closingValue: 210 }));
+    expect(getInventoryReport("2027-01")).toContainEqual(expect.objectContaining({ id: item!.id, opening: 7, closing: 0, closingValue: 0 }));
+  });
+
   it("reconciles a purchase voucher and Godown dispatch across months", async () => {
     const purchaseDate = "2026-11-15";
     const purchase = await requestApi("/api/vouchers/feed", "POST", {
@@ -34,6 +51,8 @@ describe("Inventory report", () => {
   });
 
   it("reconciles each stock source without counting a linked Godown item twice", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-11-15T12:00:00Z"));
     const lot = addGodownItem({
       name: "Pipe fittings",
       category: "Irrigation & Piping",

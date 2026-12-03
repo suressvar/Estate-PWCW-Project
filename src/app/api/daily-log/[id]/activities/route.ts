@@ -1,8 +1,9 @@
+import { estateRoute } from "@/lib/estate-route";
 import { ActivityType,addWorkActivity } from "@/lib/daily-log-data";
 import { errorMessage as getErrorMessage } from "@/lib/errors";
 import { NextResponse } from "next/server";
 
-export async function POST(
+export const POST = estateRoute(async function POST(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -27,4 +28,4 @@ export async function POST(
       { status: 400 }
     );
   }
-}
+});

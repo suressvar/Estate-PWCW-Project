@@ -1,3 +1,4 @@
+import { estateRoute } from "@/lib/estate-route";
 import {
 createCropCycle,
 CropCycleStatus,
@@ -10,7 +11,7 @@ import { NextResponse } from "next/server";
 export const dynamic = "force-dynamic";
 
 
-export async function GET(request: Request) {
+export const GET = estateRoute(async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const plotId = searchParams.get("plotId") || undefined;
   const status = (searchParams.get("status") as CropCycleStatus) || undefined;
@@ -27,9 +28,9 @@ export async function GET(request: Request) {
   }
 
   return NextResponse.json(cycles);
-}
+});
 
-export async function POST(request: Request) {
+export const POST = estateRoute(async function POST(request: Request) {
   try {
     const body = await request.json();
 
@@ -61,4 +62,4 @@ export async function POST(request: Request) {
   } catch (err) {
     return NextResponse.json({ error: getErrorMessage(err) || "Failed to create crop cycle" }, { status: 400 });
   }
-}
+});

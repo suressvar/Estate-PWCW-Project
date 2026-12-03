@@ -1,3 +1,4 @@
+import { estateRoute } from "@/lib/estate-route";
 import { errorMessage as getErrorMessage } from "@/lib/errors";
 import {
 addExpense,
@@ -9,7 +10,7 @@ updateExpense,
 } from "@/lib/expenses-data";
 import { NextRequest,NextResponse } from "next/server";
 
-export async function GET(request: NextRequest) {
+export const GET = estateRoute(async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const summary = searchParams.get("summary") === "true";
@@ -39,9 +40,9 @@ export async function GET(request: NextRequest) {
       { status: 500 }
     );
   }
-}
+});
 
-export async function POST(request: NextRequest) {
+export const POST = estateRoute(async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const expense = addExpense(body);
@@ -52,9 +53,9 @@ export async function POST(request: NextRequest) {
       { status: 400 }
     );
   }
-}
+});
 
-export async function PUT(request: NextRequest) {
+export const PUT = estateRoute(async function PUT(request: NextRequest) {
   try {
     const body = await request.json();
     const { id, ...data } = body;
@@ -78,9 +79,9 @@ export async function PUT(request: NextRequest) {
       { status: 400 }
     );
   }
-}
+});
 
-export async function DELETE(request: NextRequest) {
+export const DELETE = estateRoute(async function DELETE(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get("id");
@@ -104,4 +105,4 @@ export async function DELETE(request: NextRequest) {
       { status: 500 }
     );
   }
-}
+});

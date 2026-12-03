@@ -1,8 +1,9 @@
+import { estateRoute } from "@/lib/estate-route";
 import { autoTransitionPastPlannedActivities } from "@/lib/daily-log-data";
 import { errorMessage as getErrorMessage } from "@/lib/errors";
 import { NextResponse } from "next/server";
 
-export async function POST(request: Request) {
+export const POST = estateRoute(async function POST(request: Request) {
   try {
     let referenceDate: string | undefined;
     try {
@@ -21,4 +22,4 @@ export async function POST(request: Request) {
   } catch (err) {
     return NextResponse.json({ error: getErrorMessage(err) }, { status: 500 });
   }
-}
+});

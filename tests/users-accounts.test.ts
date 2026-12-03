@@ -17,8 +17,9 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs());
 
 function authHeaders(username: string, role: 'ADMIN' | 'MANAGER' | 'FIELD_STAFF' = 'ADMIN') {
+  const account = getDatabase().userAccounts?.find(user => user.username === username);
   return {
-    Cookie: `${SESSION_COOKIE}=${createSession(username, Date.now(), role)}`,
+    Cookie: `${SESSION_COOKIE}=${createSession(username, Date.now(), role, account && { accountId: account.id, sessionVersion: account.sessionVersion ?? 0 })}`,
     'Content-Type': 'application/json',
   };
 }

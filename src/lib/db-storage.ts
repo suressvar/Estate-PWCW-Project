@@ -1,4 +1,6 @@
 import { estateSql, jsonbSql } from "./storage/postgres.ts";
+import { AsyncLocalStorage } from "node:async_hooks";
+import { queryEstate } from "./storage/pool";
 
 
 import type { EstateDatabase } from "@/types/storage";
@@ -32,14 +34,16 @@ export { DEFAULT_CROP_CATEGORIES, DEFAULT_GROUP_TYPES, DEFAULT_SALES_CATEGORIES,
 
 type Snapshot = { revision: string; payload: EstateDatabase };
 type Transaction = { state: Snapshot; pending?: EstateDatabase; aborted: boolean; reset: boolean };
+const requestStorage = new AsyncLocalStorage<Transaction>();
 const snapshots = new WeakMap<EstateDatabase, Snapshot>();
 let transaction: Transaction | undefined;
 
-function readSnapshot(): Snapshot {
-  const row = estateSql(`
-    SELECT json_build_object('revision', revision::text, 'payload', payload)
-    FROM public.estate_state WHERE singleton;
-  `);
+const snapshotQuery = `
+  SELECT json_build_object('revision', revision::text, 'payload', payload)::text AS value
+  FROM public.estate_state WHERE singleton;
+`;
+
+function parseSnapshot(row?: string): Snapshot {
   if (!row) throw new Error("Estate database is empty. Run the PostgreSQL import before starting the app.");
   const state = JSON.parse(row) as Snapshot;
   if (!/^\d+$/u.test(state.revision)) throw new Error("Invalid estate database revision.");
@@ -66,29 +70,52 @@ function readSnapshot(): Snapshot {
   return { revision: state.revision, payload: data };
 }
 
-function commit(state: Snapshot, data: EstateDatabase, reset = false) {
-  const revision = state.revision;
-  const result = estateSql(`
+function commitQuery(revision: string, payload: string, reset: string) {
+  return `
     WITH previous AS MATERIALIZED (
       SELECT revision, payload FROM public.estate_state
       WHERE singleton AND revision = ${revision} FOR UPDATE
     ), updated AS (
       UPDATE public.estate_state AS estate
-      SET payload = ${jsonbSql(data)}, revision = estate.revision + 1
+      SET payload = ${payload}, revision = estate.revision + 1
       FROM previous WHERE estate.singleton AND estate.revision = previous.revision
       RETURNING previous.revision, previous.payload
     ), backup AS (
       INSERT INTO public.estate_reset_history (revision, payload)
-      SELECT revision, payload FROM updated WHERE ${reset ? "true" : "false"}
+      SELECT revision, payload FROM updated WHERE ${reset}
     )
-    SELECT count(*) FROM updated;
-  `);
-  if (result !== "1") throw new Error("Estate records changed in another request. Reload and try again.");
+    SELECT count(*)::text AS value FROM updated;
+  `;
+}
+
+export class EstateConflictError extends Error {}
+
+function verifyCommit(result?: string) {
+  if (result !== "1") throw new EstateConflictError("Estate records changed in another request. Reload and try again.");
+}
+
+function commit(state: Snapshot, data: EstateDatabase, reset = false) {
+  verifyCommit(estateSql(commitQuery(state.revision, jsonbSql(data), String(reset))));
+}
+
+export async function withEstateStorage<T>(work: () => T | Promise<T>): Promise<T> {
+  if (requestStorage.getStore()) return work();
+  const active: Transaction = { state: parseSnapshot(await queryEstate(snapshotQuery)), aborted: false, reset: false };
+  return requestStorage.run(active, async () => {
+    const result = await work();
+    if (active.pending && (!(result instanceof Response) || result.ok)) {
+      verifyCommit(await queryEstate(commitQuery("$1::bigint", "$2::jsonb", "$3::boolean"),
+        [active.state.revision, JSON.stringify(active.pending), active.reset]));
+    }
+    return result;
+  });
 }
 
 export function getDatabase(): EstateDatabase {
   if (transaction) return transaction.pending ?? transaction.state.payload;
-  const snapshot = readSnapshot();
+  const active = requestStorage.getStore();
+  if (active) return active.pending ?? active.state.payload;
+  const snapshot = parseSnapshot(estateSql(snapshotQuery));
   snapshots.set(snapshot.payload, snapshot);
   return snapshot.payload;
 }
@@ -96,6 +123,11 @@ export function getDatabase(): EstateDatabase {
 export function saveDatabase(data: EstateDatabase) {
   if (transaction) {
     transaction.pending = data;
+    return;
+  }
+  const active = requestStorage.getStore();
+  if (active) {
+    active.pending = data;
     return;
   }
   const current = snapshots.get(data);
@@ -114,7 +146,11 @@ export function withTransaction<T>(work: () => T): T {
       throw error;
     }
   }
-  const active: Transaction = { state: readSnapshot(), aborted: false, reset: false };
+  const scoped = requestStorage.getStore();
+  const state = scoped
+    ? { ...scoped.state, payload: structuredClone(scoped.pending ?? scoped.state.payload) }
+    : parseSnapshot(estateSql(snapshotQuery));
+  const active: Transaction = { state, aborted: false, reset: false };
   transaction = active;
   try {
     const result = work();
@@ -122,7 +158,14 @@ export function withTransaction<T>(work: () => T): T {
       throw new Error("Storage transactions must be synchronous.");
     }
     if (active.aborted) throw new Error("Transaction aborted after a nested operation failed.");
-    if (active.pending) commit(active.state, active.pending, active.reset);
+    if (active.pending) {
+      if (scoped) {
+        scoped.pending = active.pending;
+        scoped.reset ||= active.reset;
+      } else {
+        commit(active.state, active.pending, active.reset);
+      }
+    }
     return result;
   } finally {
     transaction = undefined;

@@ -22,8 +22,13 @@ vi.mock("../src/lib/storage/postgres.ts", async importOriginal => {
 const request = (path: string, body: unknown, username?: string) =>
   new NextRequest(`http://localhost${path}`, {
     method: "POST", body: JSON.stringify(body),
-    headers: username ? { Cookie: `${SESSION_COOKIE}=${createSession(username)}` } : {},
+    headers: username ? { Cookie: `${SESSION_COOKIE}=${testSession(username)}` } : {},
   });
+
+function testSession(username: string) {
+  const account = getDatabase().userAccounts?.find(user => user.username === username);
+  return createSession(username, Date.now(), account?.role, account && { accountId: account.id, sessionVersion: account.sessionVersion ?? 0 });
+}
 
 it.skipIf(process.env.ESTATE_RUN_POSTGRES_TESTS !== "1")(
   "migrates, writes, rolls back, resets and restores estate records in PostgreSQL",

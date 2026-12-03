@@ -1,3 +1,4 @@
+import { estateRoute } from "@/lib/estate-route";
 import { getDatabase, withTransaction } from "@/lib/db-storage";
 import { dateKey, finiteNumber, oneOf, referenceExists, ValidationError } from "@/lib/validation";
 import { ActivityType,addWorkActivity,upsertDailyLog } from "@/lib/daily-log-data";
@@ -94,7 +95,7 @@ export interface MasterDailySheetPayload {
   };
 }
 
-export async function POST(request: Request) {
+export const POST = estateRoute(async function POST(request: Request) {
   try {
     const body: MasterDailySheetPayload = await request.json();
     return withTransaction(() => {
@@ -372,4 +373,4 @@ export async function POST(request: Request) {
       { status: err instanceof ValidationError || err instanceof SyntaxError ? 400 : 500 }
     );
   }
-}
+});

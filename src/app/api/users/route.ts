@@ -1,3 +1,4 @@
+import { estateRoute } from "@/lib/estate-route";
 import { errorMessage as getErrorMessage } from "@/lib/errors";
 import { resolveActiveSession } from "@/lib/session-server";
 import {
@@ -17,7 +18,7 @@ function adminForbiddenResponse() {
   );
 }
 
-export async function GET(request: NextRequest) {
+export const GET = estateRoute(async function GET(request: NextRequest) {
   const session = resolveActiveSession(request);
   if (!session) {
     return NextResponse.json({ error: "Sign in to continue." }, { status: 401 });
@@ -32,9 +33,9 @@ export async function GET(request: NextRequest) {
     },
     { headers: { "Cache-Control": "no-store" } }
   );
-}
+});
 
-export async function POST(request: NextRequest) {
+export const POST = estateRoute(async function POST(request: NextRequest) {
   const session = resolveActiveSession(request);
   if (!session) {
     return NextResponse.json({ error: "Sign in to continue." }, { status: 401 });
@@ -59,9 +60,9 @@ export async function POST(request: NextRequest) {
     }
     return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
-}
+});
 
-export async function PATCH(request: NextRequest) {
+export const PATCH = estateRoute(async function PATCH(request: NextRequest) {
   const session = resolveActiveSession(request);
   if (!session) {
     return NextResponse.json({ error: "Sign in to continue." }, { status: 401 });
@@ -84,9 +85,9 @@ export async function PATCH(request: NextRequest) {
     }
     return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
-}
+});
 
-export async function DELETE(request: NextRequest) {
+export const DELETE = estateRoute(async function DELETE(request: NextRequest) {
   const session = resolveActiveSession(request);
   if (!session) {
     return NextResponse.json({ error: "Sign in to continue." }, { status: 401 });
@@ -112,4 +113,4 @@ export async function DELETE(request: NextRequest) {
     }
     return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
-}
+});

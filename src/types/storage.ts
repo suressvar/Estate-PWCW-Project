@@ -648,6 +648,7 @@ export interface UserAccountItem {
   role: UserAccountRole;
   passwordHash: string;
   active: boolean;
+  sessionVersion?: number;
   createdAt: string;
   createdBy?: string;
 }
@@ -698,6 +699,7 @@ export interface EstateDatabase {
   generalExpenses?: GeneralExpenseItem[];
   pettyCashLedger?: PettyCashLedgerItem[];
   operationItems?: OperationItem[];
+  operationStockHistory?: { item: OperationItem; date: string; removed?: boolean }[];
   userAccounts?: UserAccountItem[];
   cropCategories?: string[];
   groupTypes?: string[];

@@ -1,16 +1,17 @@
+import { estateRoute } from "@/lib/estate-route";
 import { createGroupType,deleteGroupType,getGroupTypes } from "@/lib/accounting-data";
 import { NextResponse } from "next/server";
 
-export async function GET() {
+export const GET = estateRoute(async function GET() {
   try {
     const types = getGroupTypes();
     return NextResponse.json(types);
   } catch  {
     return NextResponse.json({ error: "Failed to fetch group types" }, { status: 500 });
   }
-}
+});
 
-export async function POST(req: Request) {
+export const POST = estateRoute(async function POST(req: Request) {
   try {
     const body = await req.json();
     if (!body.groupType || typeof body.groupType !== "string" || !body.groupType.trim()) {
@@ -21,9 +22,9 @@ export async function POST(req: Request) {
   } catch  {
     return NextResponse.json({ error: "Failed to create group type" }, { status: 500 });
   }
-}
+});
 
-export async function DELETE(req: Request) {
+export const DELETE = estateRoute(async function DELETE(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
     const typeName = searchParams.get("type");
@@ -41,4 +42,4 @@ export async function DELETE(req: Request) {
   } catch  {
     return NextResponse.json({ error: "Failed to delete group type" }, { status: 500 });
   }
-}
+});

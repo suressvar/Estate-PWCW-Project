@@ -1,3 +1,4 @@
+import { estateRoute } from "@/lib/estate-route";
 import { errorMessage as getErrorMessage } from "@/lib/errors";
 import {
 getMachineryReport,
@@ -5,7 +6,7 @@ getPlotMachineryConsumptionReport,
 } from "@/lib/machinery-data";
 import { NextRequest,NextResponse } from "next/server";
 
-export async function GET(request: NextRequest) {
+export const GET = estateRoute(async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const type = searchParams.get("type") || "machines";
@@ -23,4 +24,4 @@ export async function GET(request: NextRequest) {
       { status: 500 }
     );
   }
-}
+});

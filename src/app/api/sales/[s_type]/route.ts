@@ -1,14 +1,15 @@
+import { estateRoute } from "@/lib/estate-route";
 import { errorMessage as getErrorMessage } from "@/lib/errors";
 import { createMultiItemSale,getOtherSales } from "@/lib/sales-data";
 import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export const GET = estateRoute(async function GET() {
   return NextResponse.json(getOtherSales());
-}
+});
 
-export async function POST(req: Request, { params }: { params: Promise<{ s_type: string }> }) {
+export const POST = estateRoute(async function POST(req: Request, { params }: { params: Promise<{ s_type: string }> }) {
   const { s_type } = await params;
   try {
     const body = await req.json();
@@ -17,9 +18,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ s_type:
   } catch (err) {
     return NextResponse.json({ error: getErrorMessage(err) }, { status: 400 });
   }
-}
+});
 
-export async function DELETE(req: Request, { params }: { params: Promise<{ s_type: string }> }) {
+export const DELETE = estateRoute(async function DELETE(req: Request, { params }: { params: Promise<{ s_type: string }> }) {
   const { s_type } = await params;
   const { searchParams } = new URL(req.url);
   const id = searchParams.get("id");
@@ -35,4 +36,4 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ s_typ
   } catch (err) {
     return NextResponse.json({ error: getErrorMessage(err) }, { status: 500 });
   }
-}
+});

@@ -8,7 +8,7 @@ export function inventoryMonth() {
 }
 
 type Stock = { id: string; name: string; source: string; unit: string };
-type Movement = { date: string; order: string; kind: "opening" | "purchase" | "consumption"; quantity: number; value: number };
+type Movement = { date: string; order: string; kind: "opening" | "purchase" | "consumption" | "adjustment"; quantity: number; value: number };
 type StockHistory = Stock & { movements: Movement[] };
 const money = (value: number) => Number(value.toFixed(2));
 
@@ -62,13 +62,38 @@ export function getInventoryReport(month = inventoryMonth()) {
     }),
   }));
 
+  const operationHistory = new Map<string, NonNullable<EstateDatabase['operationStockHistory']>>();
+  for (const row of db.operationStockHistory ?? []) {
+    const rows = operationHistory.get(row.item.id) ?? [];
+    rows.push(row);
+    operationHistory.set(row.item.id, rows);
+  }
+  for (const item of db.operationItems ?? []) {
+    if (!operationHistory.has(item.id)) operationHistory.set(item.id, [{ item, date: item.createdAt.slice(0, 10) }]);
+  }
+  const operationalStock: StockHistory[] = [];
+  for (const rows of operationHistory.values()) {
+    const relevant = rows.filter(row => row.date.slice(0, 7) <= month);
+    const latest = relevant.at(-1);
+    if (!latest || (latest.removed && latest.date < start)) continue;
+    const { id, name, unit } = latest.item;
+    let previousQuantity = 0;
+    let previousValue = 0;
+    const movements = relevant.map(({ item, date, removed }, index): Movement => {
+      const quantity = removed || (item.sourceGodownItemId && godownIds.has(item.sourceGodownItemId)) ? 0 : item.currentStock ?? 0;
+      const value = quantity * (item.defaultRate ?? 0);
+      const movement: Movement = { date, order: String(index).padStart(12, '0'), kind: index === 0 ? 'opening' : 'adjustment', quantity: quantity - previousQuantity, value: value - previousValue };
+      previousQuantity = quantity;
+      previousValue = value;
+      return movement;
+    });
+    if (movements.every(movement => movement.quantity === 0 && movement.value === 0) && latest.item.sourceGodownItemId && godownIds.has(latest.item.sourceGodownItemId)) continue;
+    operationalStock.push({ id, name, unit, source: 'Operation Items', movements });
+  }
+
   const histories: StockHistory[] = [
     ...groups.values(),
-    ...(db.operationItems ?? []).filter((item) => !item.sourceGodownItemId || !godownIds.has(item.sourceGodownItemId)).map((item): StockHistory => ({
-      id: item.id, name: item.name, source: "Operation Items", unit: item.unit,
-      movements: [{ date: item.createdAt.slice(0, 7) + "-01", order: "", kind: "opening",
-        quantity: item.currentStock ?? 0, value: (item.currentStock ?? 0) * (item.defaultRate ?? 0) }],
-    })),
+    ...operationalStock,
     ...snapshots(db.feedInventory, "Feed"),
     ...snapshots(db.medicineInventory, "Medicine"),
     ...snapshots(db.vaccineInventory, "Vaccines"),
@@ -107,7 +132,7 @@ export function getInventoryReport(month = inventoryMonth()) {
           date: movement.date, quantity: movement.quantity, averageRate: average,
           recordedValue: money(movement.value), value: money(value), difference: money(value - movement.value),
         });
-      } else {
+      } else if (movement.kind === 'purchase') {
         purchased += movement.quantity;
         purchaseValue += value;
       }

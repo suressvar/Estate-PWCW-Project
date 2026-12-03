@@ -1,3 +1,4 @@
+import { estateRoute } from "@/lib/estate-route";
 import { positiveNumber } from "@/lib/validation";
 import { getDatabase, withTransaction } from "@/lib/db-storage";
 import { addCropIncome,deleteCropIncome,getCropCycleFinancials } from "@/lib/crop-cycle-data";
@@ -7,7 +8,7 @@ import { NextResponse } from "next/server";
 export const dynamic = "force-dynamic";
 
 
-export async function POST(
+export const POST = estateRoute(async function POST(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -44,9 +45,9 @@ export async function POST(
       { status: 400 }
     );
   }
-}
+});
 
-export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
+export const DELETE = estateRoute(async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
     const recordId = new URL(request.url).searchParams.get("incomeId");
@@ -59,4 +60,4 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
   } catch (error) {
     return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
-}
+});

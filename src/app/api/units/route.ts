@@ -1,13 +1,14 @@
+import { estateRoute } from "@/lib/estate-route";
 import { errorMessage as getErrorMessage } from "@/lib/errors";
 import { createExpenseUnit,deleteExpenseUnit,getExpenseUnits } from "@/lib/vouchers-data";
 import { NextResponse } from "next/server";
 
-export async function GET() {
+export const GET = estateRoute(async function GET() {
   const units = getExpenseUnits();
   return NextResponse.json(units);
-}
+});
 
-export async function POST(req: Request) {
+export const POST = estateRoute(async function POST(req: Request) {
   try {
     const body = await req.json();
     if (!body.unitName || !body.unitSymbol) {
@@ -21,9 +22,9 @@ export async function POST(req: Request) {
   } catch (err) {
     return NextResponse.json({ error: getErrorMessage(err) }, { status: 400 });
   }
-}
+});
 
-export async function DELETE(req: Request) {
+export const DELETE = estateRoute(async function DELETE(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
     const id = searchParams.get("id");
@@ -35,4 +36,4 @@ export async function DELETE(req: Request) {
   } catch (err) {
     return NextResponse.json({ error: getErrorMessage(err) }, { status: 500 });
   }
-}
+});

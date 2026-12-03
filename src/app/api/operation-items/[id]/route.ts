@@ -1,3 +1,4 @@
+import { estateRoute } from "@/lib/estate-route";
 import { errorMessage as getErrorMessage } from "@/lib/errors";
 import {
 deleteOperationItem,
@@ -6,7 +7,7 @@ updateOperationItem,
 } from "@/lib/operation-items-data";
 import { NextRequest,NextResponse } from "next/server";
 
-export async function GET(
+export const GET = estateRoute(async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -23,9 +24,9 @@ export async function GET(
       { status: 500 }
     );
   }
-}
+});
 
-export async function PUT(
+export const PUT = estateRoute(async function PUT(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -45,9 +46,9 @@ export async function PUT(
       { status: 500 }
     );
   }
-}
+});
 
-export async function DELETE(
+export const DELETE = estateRoute(async function DELETE(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -64,4 +65,4 @@ export async function DELETE(
       { status: 500 }
     );
   }
-}
+});

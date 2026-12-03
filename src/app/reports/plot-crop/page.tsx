@@ -6,16 +6,16 @@ import { PrintDocument, PrintTable } from "@/components/reports/print-document";
 import { PrintReportButton } from "@/components/reports/print-report-button";
 import { getCropCycles } from "@/lib/crop-cycle-data";
 import { getCrops, getPlotCrops, getPlots } from "@/lib/master-data";
+import { withEstateStorage } from "@/lib/db-storage";
 
 export const dynamic = "force-dynamic";
 
 const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
 
-export default function PlotCropReportPage() {
-  const plots = getPlots();
-  const crops = getCrops();
-  const assignments = getPlotCrops();
-  const cycles = getCropCycles();
+export default async function PlotCropReportPage() {
+  const { plots, crops, assignments, cycles } = await withEstateStorage(() => ({
+    plots: getPlots(), crops: getCrops(), assignments: getPlotCrops(), cycles: getCropCycles(),
+  }));
   const plotNames = new Map(plots.map((plot) => [plot.id, plot.name]));
   const cropNames = new Map(crops.map((crop) => [crop.id, crop.name]));
   const tracking = {

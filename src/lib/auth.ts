@@ -3,8 +3,9 @@ export const SESSION_COOKIE = 'estate_session';
 export const SESSION_SECONDS = 8 * 60 * 60;
 export const USER_ROLES = ['ADMIN', 'MANAGER', 'FIELD_STAFF'] as const;
 export type UserRole = (typeof USER_ROLES)[number];
-export interface Session { username: string; role: UserRole; expiresAt: number }
-export interface StoredAuthAccount { username: string; role: UserRole; passwordHash: string; active: boolean }
+type AccountSession = { accountId: string; sessionVersion: number };
+export interface Session { username: string; role: UserRole; expiresAt: number; account?: AccountSession }
+export interface StoredAuthAccount { id: string; username: string; role: UserRole; passwordHash: string; active: boolean; sessionVersion?: number }
 
 export function getAdminUsername(): string {
   return process.env.ESTATE_ADMIN_USERNAME || 'Admin';
@@ -56,7 +57,7 @@ export function authenticateCredentials(
   username: unknown,
   password: unknown,
   lookupAccount?: (username: string) => StoredAuthAccount | undefined
-): { username: string; role: UserRole } | null {
+): { username: string; role: UserRole; account?: AccountSession } | null {
   if (verifyCredentials(username, password)) {
     return { username: getAdminUsername(), role: 'ADMIN' };
   }
@@ -68,11 +69,11 @@ export function authenticateCredentials(
   const account = lookupAccount(trimmed);
   if (!account || !account.active) return null;
   if (!verifyPasswordHash(password, account.passwordHash)) return null;
-  return { username: account.username, role: account.role };
+  return { username: account.username, role: account.role, account: { accountId: account.id, sessionVersion: account.sessionVersion ?? 0 } };
 }
 
-export function createSession(username: string, now = Date.now(), role: UserRole = 'ADMIN'): string {
-  const payload = Buffer.from(JSON.stringify({ username, role, expiresAt: now + SESSION_SECONDS * 1000 })).toString('base64url');
+export function createSession(username: string, now = Date.now(), role: UserRole = 'ADMIN', account?: AccountSession): string {
+  const payload = Buffer.from(JSON.stringify({ username, role, account, expiresAt: now + SESSION_SECONDS * 1000 })).toString('base64url');
   return `${payload}.${createHmac('sha256', secret()).update(payload).digest('base64url')}`;
 }
 

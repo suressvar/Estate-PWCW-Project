@@ -1,3 +1,4 @@
+import { estateRoute } from "@/lib/estate-route";
 import { withTransaction } from "@/lib/db-storage";
 import { WagePaidStatus } from "@/lib/db-storage";
 import { errorMessage as getErrorMessage } from "@/lib/errors";
@@ -10,7 +11,7 @@ import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(request: Request) {
+export const GET = estateRoute(async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const startDate = searchParams.get("startDate") || undefined;
   const endDate = searchParams.get("endDate") || undefined;
@@ -25,9 +26,9 @@ export async function GET(request: Request) {
   });
 
   return NextResponse.json(register);
-}
+});
 
-export async function POST(request: Request) {
+export const POST = estateRoute(async function POST(request: Request) {
   try {
     const body = await request.json();
 
@@ -57,4 +58,4 @@ export async function POST(request: Request) {
       { status: 400 }
     );
   }
-}
+});

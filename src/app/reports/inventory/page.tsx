@@ -5,6 +5,7 @@ import { ReportTable } from "@/components/reports/report-table";
 import { PrintDocument, PrintTable } from "@/components/reports/print-document";
 import { PrintReportButton } from "@/components/reports/print-report-button";
 import { getInventoryReport, inventoryMonth } from "@/lib/inventory-report-data";
+import { withEstateStorage } from "@/lib/db-storage";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,7 @@ export default async function InventoryReportPage({ searchParams }: { searchPara
   const { month: requested } = await searchParams;
   const month = typeof requested === "string" && /^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(requested)
     ? requested : inventoryMonth();
-  const items = getInventoryReport(month);
+  const items = await withEstateStorage(() => getInventoryReport(month));
   const headers = ["Item", "Source", "Unit", "Opening Qty", "Opening Value", "Purchase Qty", "Purchase Value",
     "Consumption Qty", "Consumption Value", "Cost Difference", "Closing Qty", "Closing Avg. Rate", "Closing Value"];
   const rows = items.map((item) => ({

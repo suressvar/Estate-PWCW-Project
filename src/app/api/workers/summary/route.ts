@@ -1,9 +1,10 @@
+import { estateRoute } from "@/lib/estate-route";
 import { getMonthlyWorkerSummary } from "@/lib/worker-data";
 import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(request: Request) {
+export const GET = estateRoute(async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const now = new Date();
   const year = Number(searchParams.get("year")) || now.getFullYear();
@@ -25,4 +26,4 @@ export async function GET(request: Request) {
   }
 
   return NextResponse.json(summary);
-}
+});

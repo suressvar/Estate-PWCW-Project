@@ -1,3 +1,4 @@
+import { estateRoute } from "@/lib/estate-route";
 import {
 autoTransitionPastPlannedActivities,
 DailyLogStatus,
@@ -8,7 +9,7 @@ upsertDailyLog,
 import { errorMessage as getErrorMessage } from "@/lib/errors";
 import { NextResponse } from "next/server";
 
-export async function GET(request: Request) {
+export const GET = estateRoute(async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const plotId = searchParams.get("plotId") || undefined;
   const date = searchParams.get("date") || undefined;
@@ -26,9 +27,9 @@ export async function GET(request: Request) {
 
   const logs = getDailyLogs({ plotId, date, status, skipAutoTransition: true });
   return NextResponse.json(logs);
-}
+});
 
-export async function POST(request: Request) {
+export const POST = estateRoute(async function POST(request: Request) {
   try {
     const body = await request.json();
 
@@ -51,4 +52,4 @@ export async function POST(request: Request) {
   } catch (err) {
     return NextResponse.json({ error: getErrorMessage(err) || "Failed to upsert daily log" }, { status: 400 });
   }
-}
+});

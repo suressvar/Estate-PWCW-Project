@@ -164,7 +164,7 @@ test('BB logout and browser Back cannot reopen a protected register', async ({ p
   await page.getByRole('button', { name: /^Logout(?:\s|$)/ }).click();
   await expect(page).toHaveURL(/\/login$/);
   await page.goBack();
-  await expect(page).toHaveURL(/\/login$/);
+  await expect(page).toHaveURL(url => url.pathname === '/login');
   expect((await context.request.get('/api/employees')).status()).toBe(401);
 });
 

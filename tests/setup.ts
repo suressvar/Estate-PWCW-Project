@@ -3,9 +3,11 @@ import type { EstateDatabase } from '../src/lib/db-storage';
 
 // All business/handler tests use a fresh in-memory store. Never open estate data.
 const state = vi.hoisted(() => ({ db: {} as EstateDatabase }));
+// Direct handler tests exercise business responses; HTTP integration tests exercise the real boundary.
+vi.mock('../src/lib/estate-route', () => ({ estateRoute: (handler: unknown) => handler }));
 vi.mock('../src/lib/db-storage', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../src/lib/db-storage')>();
-  return { ...actual, getDatabase: () => state.db, saveDatabase: vi.fn(), withTransaction: <T>(work: () => T) => {
+  return { ...actual, withEstateStorage: async <T>(work: () => T) => work(), getDatabase: () => state.db, saveDatabase: vi.fn(), withTransaction: <T>(work: () => T) => {
     const before = structuredClone(state.db);
     try { return work(); } catch (error) { state.db = before; throw error; }
   } };

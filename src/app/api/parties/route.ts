@@ -1,17 +1,18 @@
+import { estateRoute } from "@/lib/estate-route";
 import { errorMessage as getErrorMessage } from "@/lib/errors";
 import type { PartyType } from "@/lib/parties-data";
 import { createParty,getParties } from "@/lib/parties-data";
 import { NextResponse } from "next/server";
 
-export async function GET(req: Request) {
+export const GET = estateRoute(async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const type = searchParams.get("type") as PartyType | null;
 
   const parties = getParties(type || undefined);
   return NextResponse.json(parties);
-}
+});
 
-export async function POST(req: Request) {
+export const POST = estateRoute(async function POST(req: Request) {
   try {
     const body = await req.json();
     if (!body.name || !body.name.trim()) {
@@ -34,4 +35,4 @@ export async function POST(req: Request) {
   } catch (err) {
     return NextResponse.json({ error: getErrorMessage(err) || "Failed to create party" }, { status: 400 });
   }
-}
+});

@@ -1,9 +1,10 @@
+import { estateRoute } from "@/lib/estate-route";
 import { getAttendanceForMonth,getEmployees } from "@/lib/hr-data";
 import { NextResponse } from "next/server";
 import { salaryPeriodQuery } from "@/lib/salary-period";
 import { errorMessage } from "@/lib/errors";
 
-export async function GET(req: Request) {
+export const GET = estateRoute(async function GET(req: Request) {
   try {
   const { year, month } = salaryPeriodQuery(req);
   const employees = getEmployees();
@@ -18,4 +19,4 @@ export async function GET(req: Request) {
   } catch (error) {
     return NextResponse.json({ error: errorMessage(error) }, { status: 400 });
   }
-}
+});

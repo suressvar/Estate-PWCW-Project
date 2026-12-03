@@ -1,8 +1,9 @@
+import { estateRoute } from "@/lib/estate-route";
 import { errorMessage as getErrorMessage } from "@/lib/errors";
 import { deleteMachine,getMachineById,updateMachine } from "@/lib/machinery-data";
 import { NextRequest,NextResponse } from "next/server";
 
-export async function GET(
+export const GET = estateRoute(async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -22,9 +23,9 @@ export async function GET(
       { status: 500 }
     );
   }
-}
+});
 
-export async function PUT(
+export const PUT = estateRoute(async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -45,9 +46,9 @@ export async function PUT(
       { status: 400 }
     );
   }
-}
+});
 
-export async function DELETE(
+export const DELETE = estateRoute(async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -67,4 +68,4 @@ export async function DELETE(
       { status: 500 }
     );
   }
-}
+});

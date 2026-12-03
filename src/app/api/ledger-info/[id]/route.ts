@@ -1,7 +1,8 @@
+import { estateRoute } from "@/lib/estate-route";
 import { getExpenseLedgerById } from "@/lib/accounting-data";
 import { NextResponse } from "next/server";
 
-export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
+export const GET = estateRoute(async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const ledger = getExpenseLedgerById(id);
   if (!ledger) return NextResponse.json({ error: "Ledger account not found" }, { status: 404 });
@@ -13,4 +14,4 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     group_type: ledger.groupType,
     description: ledger.description,
   });
-}
+});

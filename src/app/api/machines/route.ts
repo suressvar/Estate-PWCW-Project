@@ -1,8 +1,9 @@
+import { estateRoute } from "@/lib/estate-route";
 import { errorMessage as getErrorMessage } from "@/lib/errors";
 import { createMachine,getMachines } from "@/lib/machinery-data";
 import { NextRequest,NextResponse } from "next/server";
 
-export async function GET(request: NextRequest) {
+export const GET = estateRoute(async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const activeOnly = searchParams.get("activeOnly") === "true";
@@ -15,9 +16,9 @@ export async function GET(request: NextRequest) {
       { status: 500 }
     );
   }
-}
+});
 
-export async function POST(request: NextRequest) {
+export const POST = estateRoute(async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const machine = createMachine(body);
@@ -28,4 +29,4 @@ export async function POST(request: NextRequest) {
       { status: 400 }
     );
   }
-}
+});

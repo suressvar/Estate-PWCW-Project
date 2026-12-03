@@ -1,12 +1,13 @@
+import { estateRoute } from "@/lib/estate-route";
 import { finiteNumber } from "@/lib/validation";
 import { addGeneralPurchaseLog,deleteGeneralPurchaseLog,getGeneralPurchaseLogs } from "@/lib/transaction-logs";
 import { NextResponse } from "next/server";
 
-export async function GET() {
+export const GET = estateRoute(async function GET() {
   return NextResponse.json(getGeneralPurchaseLogs());
-}
+});
 
-export async function POST(request: Request) {
+export const POST = estateRoute(async function POST(request: Request) {
   try {
   const body = await request.json();
   for (const field of ['quantityKg', 'value', 'totalAmount', 'subtotal', 'taxPercent', 'taxAmount', 'discount', 'cost']) {
@@ -49,9 +50,9 @@ export async function POST(request: Request) {
   return NextResponse.json(newLog, { status: 201 });
 
   } catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : "Invalid operational log." }, { status: 400 }); }
-}
+});
 
-export async function DELETE(request: Request) {
+export const DELETE = estateRoute(async function DELETE(request: Request) {
   const { searchParams } = new URL(request.url);
   const id = searchParams.get("id");
   if (!id) {
@@ -59,4 +60,4 @@ export async function DELETE(request: Request) {
   }
   deleteGeneralPurchaseLog(id);
   return NextResponse.json({ success: true });
-}
+});

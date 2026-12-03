@@ -17,7 +17,7 @@ test.describe("Epic: Settings & Reset Operations", () => {
     await page.getByRole("button", { name: "Reset All Data" }).click();
 
     // 3. Verify modal is visible
-    await expect(page.locator("body")).toContainText("Permanently Delete All Data?");
+    await expect(page.getByRole("heading", { name: "Reset All Estate Records?" })).toBeVisible();
     
     // 4. Confirm deletion
     await page.getByRole("button", { name: "Yes, Reset All Data" }).click();

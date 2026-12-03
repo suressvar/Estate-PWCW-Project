@@ -1,3 +1,4 @@
+import { estateRoute } from "@/lib/estate-route";
 import {
 createCropCategory,
 deleteCropCategory,
@@ -5,7 +6,7 @@ getCropCategories,
 } from "@/lib/master-data";
 import { NextResponse } from "next/server";
 
-export async function GET() {
+export const GET = estateRoute(async function GET() {
   try {
     const categories = getCropCategories();
     return NextResponse.json(categories);
@@ -15,9 +16,9 @@ export async function GET() {
       { status: 500 }
     );
   }
-}
+});
 
-export async function POST(request: Request) {
+export const POST = estateRoute(async function POST(request: Request) {
   try {
     const body = await request.json();
     if (!body.category || typeof body.category !== "string" || !body.category.trim()) {
@@ -34,9 +35,9 @@ export async function POST(request: Request) {
       { status: 500 }
     );
   }
-}
+});
 
-export async function DELETE(request: Request) {
+export const DELETE = estateRoute(async function DELETE(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const category = searchParams.get("category");
@@ -54,4 +55,4 @@ export async function DELETE(request: Request) {
       { status: 500 }
     );
   }
-}
+});

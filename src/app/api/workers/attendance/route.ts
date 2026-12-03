@@ -1,3 +1,4 @@
+import { estateRoute } from "@/lib/estate-route";
 import { errorMessage as getErrorMessage } from "@/lib/errors";
 import {
 getDailyAttendanceSheet,
@@ -7,15 +8,15 @@ import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(request: Request) {
+export const GET = estateRoute(async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const date = searchParams.get("date") || new Date().toISOString().split("T")[0];
 
   const sheet = getDailyAttendanceSheet(date);
   return NextResponse.json(sheet);
-}
+});
 
-export async function POST(request: Request) {
+export const POST = estateRoute(async function POST(request: Request) {
   try {
     const body = await request.json();
 
@@ -48,4 +49,4 @@ export async function POST(request: Request) {
       { status: 400 }
     );
   }
-}
+});

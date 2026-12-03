@@ -1,11 +1,12 @@
+import { estateRoute } from "@/lib/estate-route";
 import { createPlot,deletePlot,getPlots,updatePlot } from "@/lib/master-data";
 import { NextResponse } from "next/server";
 
-export async function GET() {
+export const GET = estateRoute(async function GET() {
   return NextResponse.json(getPlots());
-}
+});
 
-export async function POST(request: Request) {
+export const POST = estateRoute(async function POST(request: Request) {
   try {
   const body = await request.json();
   const newPlot = createPlot({
@@ -18,9 +19,9 @@ export async function POST(request: Request) {
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : 'Invalid plot request.' }, { status: 400 });
   }
-}
+});
 
-export async function PUT(request: Request) {
+export const PUT = estateRoute(async function PUT(request: Request) {
   try {
   const body = await request.json();
   const updated = updatePlot(body.id, {
@@ -33,9 +34,9 @@ export async function PUT(request: Request) {
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : 'Invalid plot request.' }, { status: 400 });
   }
-}
+});
 
-export async function DELETE(request: Request) {
+export const DELETE = estateRoute(async function DELETE(request: Request) {
   const { searchParams } = new URL(request.url);
   const id = searchParams.get("id");
   if (id) {
@@ -43,4 +44,4 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ success: true });
   }
   return NextResponse.json({ error: "Missing ID" }, { status: 400 });
-}
+});

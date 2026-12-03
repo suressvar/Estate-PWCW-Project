@@ -131,7 +131,8 @@ export function updateUserAccountStatus(
     if (account.username.toLowerCase() === actorUsername.trim().toLowerCase() && !active) {
       throw new ValidationError("You cannot disable your own active account.");
     }
-    account.active = Boolean(active);
+    if (account.active !== active) account.sessionVersion = (account.sessionVersion ?? 0) + 1;
+    account.active = active;
     saveDatabase(db);
     return toPublicAccount(account);
   });

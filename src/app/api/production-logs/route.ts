@@ -1,12 +1,13 @@
+import { estateRoute } from "@/lib/estate-route";
 import { finiteNumber } from "@/lib/validation";
 import { addProductionLog,getProductionLogs } from "@/lib/transaction-logs";
 import { NextResponse } from "next/server";
 
-export async function GET() {
+export const GET = estateRoute(async function GET() {
   return NextResponse.json(getProductionLogs());
-}
+});
 
-export async function POST(request: Request) {
+export const POST = estateRoute(async function POST(request: Request) {
   try {
   const body = await request.json();
   const newLog = addProductionLog({
@@ -21,4 +22,4 @@ export async function POST(request: Request) {
   return NextResponse.json(newLog, { status: 201 });
 
   } catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : "Invalid operational log." }, { status: 400 }); }
-}
+});

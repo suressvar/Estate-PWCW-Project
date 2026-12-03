@@ -1,8 +1,9 @@
+import { estateRoute } from "@/lib/estate-route";
 import { errorMessage as getErrorMessage } from "@/lib/errors";
 import { InventoryType,updateInventoryRecord } from "@/lib/inventory-data";
 import { NextResponse } from "next/server";
 
-export async function POST(req: Request, { params }: { params: Promise<{ type: string; id: string }> }) {
+export const POST = estateRoute(async function POST(req: Request, { params }: { params: Promise<{ type: string; id: string }> }) {
   const { type, id } = await params;
   try {
     const body = await req.json();
@@ -12,4 +13,4 @@ export async function POST(req: Request, { params }: { params: Promise<{ type: s
   } catch (err) {
     return NextResponse.json({ error: getErrorMessage(err) }, { status: 400 });
   }
-}
+});

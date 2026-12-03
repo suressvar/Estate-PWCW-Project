@@ -1,8 +1,9 @@
+import { estateRoute } from "@/lib/estate-route";
 import { DailyLogStatus,getDailyLogById,upsertDailyLog } from "@/lib/daily-log-data";
 import { errorMessage as getErrorMessage } from "@/lib/errors";
 import { NextResponse } from "next/server";
 
-export async function GET(
+export const GET = estateRoute(async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -12,9 +13,9 @@ export async function GET(
     return NextResponse.json({ error: "Daily log not found" }, { status: 404 });
   }
   return NextResponse.json(log);
-}
+});
 
-export async function PUT(
+export const PUT = estateRoute(async function PUT(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -37,4 +38,4 @@ export async function PUT(
   } catch (err) {
     return NextResponse.json({ error: getErrorMessage(err) }, { status: 400 });
   }
-}
+});

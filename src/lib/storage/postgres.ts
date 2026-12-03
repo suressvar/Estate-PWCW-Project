@@ -5,7 +5,7 @@ let lastConnectionFailure: { url: string; client: string; retryAfter: number; me
 
 let nextLocalRecovery = 0;
 
-function restartStoppedLocalDatabase(connection: URL, diagnostic: string) {
+export function restartStoppedLocalDatabase(connection: URL, diagnostic: string) {
   if (process.platform !== "win32" || process.env.NODE_ENV !== "development" ||
       process.env.ESTATE_LOCAL_RECOVERY === "0" || connection.hostname !== "127.0.0.1" ||
       connection.port !== "55439" || !/connection refused|10061/iu.test(diagnostic) ||

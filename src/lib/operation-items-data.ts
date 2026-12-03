@@ -228,9 +228,11 @@ export function updateOperationItem(
   const updated: OperationItem = {
     ...db.operationItems[idx],
     ...data,
+    createdAt: db.operationItems[idx].createdAt,
     updatedAt: new Date().toISOString(),
   };
 
+  recordStockChange(db, db.operationItems[idx], updated);
   db.operationItems[idx] = updated;
   saveDatabase(db);
 
@@ -263,12 +265,22 @@ export function deleteOperationItem(id: string): boolean {
   ensureOperationItems();
 
   if (!db.operationItems) return false;
-  const initialLen = db.operationItems.length;
+  const item = db.operationItems.find((entry) => entry.id === id);
+  if (!item) return false;
+  recordStockChange(db, item);
   db.operationItems = db.operationItems.filter((i) => i.id !== id);
   saveDatabase(db);
-  return db.operationItems.length < initialLen;
+  return true;
 
   });
+}
+
+function recordStockChange(db: import("@/types/storage").EstateDatabase, previous: OperationItem, next?: OperationItem) {
+  const history = db.operationStockHistory ??= [];
+  if (!history.some(({ item }) => item.id === previous.id)) {
+    history.push({ item: { ...previous }, date: previous.createdAt.slice(0, 10) });
+  }
+  history.push({ item: { ...(next ?? previous) }, date: new Date().toISOString().slice(0, 10), removed: !next });
 }
 
 /**

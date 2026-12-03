@@ -1,3 +1,4 @@
+import { estateRoute } from "@/lib/estate-route";
 import { errorMessage as getErrorMessage } from "@/lib/errors";
 import {
 addGodownItem,
@@ -7,7 +8,7 @@ import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(request: Request) {
+export const GET = estateRoute(async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const moduleName = searchParams.get("module") || "Fertilizer";
@@ -16,9 +17,9 @@ export async function GET(request: Request) {
   } catch (err) {
     return NextResponse.json({ error: getErrorMessage(err) }, { status: 500 });
   }
-}
+});
 
-export async function POST(request: Request) {
+export const POST = estateRoute(async function POST(request: Request) {
   try {
     const body = await request.json();
     if (!body.name || !body.name.trim()) {
@@ -47,4 +48,4 @@ export async function POST(request: Request) {
   } catch (err) {
     return NextResponse.json({ error: getErrorMessage(err) }, { status: 500 });
   }
-}
+});

@@ -1,10 +1,11 @@
+import { estateRoute } from "@/lib/estate-route";
 import { errorMessage as getErrorMessage } from "@/lib/errors";
 import { deleteWorker,getWorkerById,updateWorker } from "@/lib/worker-data";
 import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(
+export const GET = estateRoute(async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -14,9 +15,9 @@ export async function GET(
     return NextResponse.json({ error: "Worker not found" }, { status: 404 });
   }
   return NextResponse.json(worker);
-}
+});
 
-export async function PUT(
+export const PUT = estateRoute(async function PUT(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -31,9 +32,9 @@ export async function PUT(
   } catch (err) {
     return NextResponse.json({ error: getErrorMessage(err) }, { status: 400 });
   }
-}
+});
 
-export async function DELETE(
+export const DELETE = estateRoute(async function DELETE(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -44,4 +45,4 @@ export async function DELETE(
     return NextResponse.json({ error: "Worker not found" }, { status: 404 });
   }
   return NextResponse.json({ success: true });
-}
+});

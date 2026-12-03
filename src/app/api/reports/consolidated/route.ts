@@ -1,3 +1,4 @@
+import { estateRoute } from "@/lib/estate-route";
 import {
 generateConsolidatedReportCsv,
 getConsolidatedReport,
@@ -5,7 +6,7 @@ getConsolidatedReport,
 import { errorMessage as getErrorMessage } from "@/lib/errors";
 import { NextRequest,NextResponse } from "next/server";
 
-export async function GET(request: NextRequest) {
+export const GET = estateRoute(async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const plotId = searchParams.get("plotId") || undefined;
@@ -40,4 +41,4 @@ export async function GET(request: NextRequest) {
       { status: 500 }
     );
   }
-}
+});
