@@ -58,7 +58,7 @@ docker compose --env-file .env.vps-production run --rm -T app npm run db:migrate
 docker compose --env-file .env.vps-production up -d app proxy
 ```
 
-Require the import confirmation, an HTTPS sign-in, and correct voucher, stock and payroll totals while production access is still restricted. Run and restore a production backup before go-live. Configure a daily scheduler to run the backup script under a dedicated operator from this directory, with a unique dated output path. Keep encrypted off-VPS copies with retention and monitor failed backups. The backup script refuses to overwrite an existing archive.
+Require the import confirmation, an HTTPS sign-in, and correct voucher, stock and payroll totals while production access is still restricted. Run and restore a production backup before go-live. Configure a daily scheduler to run the backup script under a dedicated operator from this directory, with a unique dated output path (for example via `bash deploy/setup-backup-cron.sh .env.vps-production "$HOME/estate-backups" 30`). Keep encrypted off-VPS copies with retention and monitor failed backups. The backup script refuses to overwrite an existing archive.
 
 Share the production administrator login privately. Set `ESTATE_ALLOWED_IPS` to the client's approved space-separated IP addresses or CIDRs. Use `0.0.0.0/0 ::/0` only if public HTTPS access is intended. Apply the change with:
 

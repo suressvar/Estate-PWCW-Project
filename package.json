@@ -7,6 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "verify:deploy": "node scripts/verify-deploy.mjs",
     "setup:security": "node scripts/setup-security.mjs",
     "test:e2e": "node scripts/run-test-suites.mjs legacy",
     "test:all": "node scripts/run-test-suites.mjs all",

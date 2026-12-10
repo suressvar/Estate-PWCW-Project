@@ -255,7 +255,9 @@ describe('application pages with real in-memory API handlers', () => {
           ? await (await import('../src/app/reports/inventory/page')).default({
               searchParams: Promise.resolve({ month: '2026-11' }),
             })
-          : <pageModule.default />;
+          : pageModule.default.constructor.name === 'AsyncFunction'
+            ? await (pageModule.default as unknown as () => Promise<React.ReactElement>)()
+            : <pageModule.default />;
         const view = render(content);
         await act(async () => { await new Promise(resolve => setTimeout(resolve, 80)); });
         await waitFor(() => {
