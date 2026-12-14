@@ -15,7 +15,9 @@ COPY --from=build --chown=node:node /app/.next ./.next
 COPY --from=build --chown=node:node /app/public ./public
 COPY --from=build --chown=node:node /app/prisma ./prisma
 COPY --from=build --chown=node:node /app/scripts/migrate-estate-postgres.mjs ./scripts/migrate-estate-postgres.mjs
+COPY --from=build --chown=node:node /app/scripts/docker-entrypoint.mjs ./scripts/docker-entrypoint.mjs
 COPY --from=build --chown=node:node /app/src/lib/storage ./src/lib/storage
 COPY --from=build --chown=node:node /app/src/types ./src/types
 USER node
-CMD ["npm", "start", "--", "--hostname", "0.0.0.0"]
+EXPOSE 3000
+CMD ["node", "scripts/docker-entrypoint.mjs"]

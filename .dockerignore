@@ -12,3 +12,4 @@
 !prisma/estate-storage.sql
 !scripts/
 !scripts/migrate-estate-postgres.mjs
+!scripts/docker-entrypoint.mjs
