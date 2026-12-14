@@ -1,0 +1,40 @@
+services:
+  db:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: estate
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in Dokploy environment}
+      ESTATE_DB_PASSWORD: ${ESTATE_DB_PASSWORD:?Set ESTATE_DB_PASSWORD in Dokploy environment}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+      - ./deploy/db-init.sh:/docker-entrypoint-initdb.d/10-estate.sh:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "estate"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build: .
+    restart: unless-stopped
+    expose:
+      - "3000"
+    environment:
+      DATABASE_URL: postgresql://estate_app:${ESTATE_DB_PASSWORD:?Set ESTATE_DB_PASSWORD in Dokploy environment}@db:5432/estate
+      ESTATE_PUBLIC_ORIGIN: https://${ESTATE_DOMAIN:?Set ESTATE_DOMAIN in Dokploy environment}
+      ESTATE_ADMIN_USERNAME: ${ESTATE_ADMIN_USERNAME:-Admin}
+      ESTATE_ADMIN_PASSWORD_HASH: ${ESTATE_ADMIN_PASSWORD_HASH:?Set ESTATE_ADMIN_PASSWORD_HASH in Dokploy environment}
+      ESTATE_SESSION_SECRET: ${ESTATE_SESSION_SECRET:?Set ESTATE_SESSION_SECRET in Dokploy environment}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+
+volumes:
+  postgres:
