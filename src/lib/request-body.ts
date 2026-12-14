@@ -4,7 +4,17 @@ export async function readLimitedBody(request: Request, limit: number): Promise<
   const declared = Number(request.headers.get('content-length'));
   if (declared > limit) throw new RequestSizeError('Request is too large.');
   if (!request.body) return '';
-  const reader = request.body.getReader();
+  let reader: ReadableStreamDefaultReader<Uint8Array>;
+  try {
+    reader = request.body.getReader();
+  } catch (error) {
+    if (error instanceof TypeError) {
+      const text = await request.text();
+      if (Buffer.byteLength(text, 'utf8') > limit) throw new RequestSizeError('Request is too large.');
+      return text;
+    }
+    throw error;
+  }
   const chunks: Uint8Array[] = [];
   let total = 0;
   try {

@@ -6,8 +6,10 @@ import { resolveActiveSession } from "./session-server";
 
 export function estateRoute<Args extends unknown[]>(handler: (...args: Args) => Promise<Response>, publicRoute = false) {
   return async (...args: Args) => {
-    const input = args[0] as Request;
-    const request = input instanceof NextRequest ? input : new NextRequest(input);
+    const input = args[0] as Request & Partial<Pick<NextRequest, "cookies" | "nextUrl">>;
+    const request = input instanceof NextRequest || (input.cookies && input.nextUrl)
+      ? (input as NextRequest)
+      : new NextRequest(input.url, { headers: input.headers, method: input.method });
     if (!publicRoute && !readSession(request.cookies.get(SESSION_COOKIE)?.value)) {
       return NextResponse.json({ error: "Sign in to continue." }, { status: 401 });
     }
