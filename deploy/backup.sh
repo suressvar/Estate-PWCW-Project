@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 umask 077
-if [[ $# -ne 2 || "$1" != .env.vps-* ]]; then
-  echo "Usage: bash deploy/backup.sh .env.vps-environment /private/path/estate.dump" >&2
+if [[ $# -lt 2 || $# -gt 3 || ( "$1" != .env.vps-* && "$1" != .env.dokploy* ) ]]; then
+  echo "Usage: bash deploy/backup.sh .env.vps-environment|.env.dokploy /private/path/ranga-estate.dump [compose-file]" >&2
   exit 2
 fi
-compose=(docker compose --env-file "$1")
+compose_file=${3:-${ESTATE_COMPOSE_FILE:-$([[ "$1" == .env.dokploy* ]] && echo "compose.dokploy.yaml" || echo "compose.yaml")}}
+compose=(docker compose -f "$compose_file" --env-file "$1")
 target=$2
 temporary=$(mktemp "${target}.XXXXXX")
 trap 'rm -f -- "$temporary"' EXIT
