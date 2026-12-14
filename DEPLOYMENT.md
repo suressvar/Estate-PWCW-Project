@@ -115,7 +115,22 @@ Expected readiness response (`HTTP 200`): `{"ok":true,"status":"ready"}`.
 
 ---
 
-## 9. Updating, Rolling Back & Emergency Recovery
+## 9. CI/CD (GitHub Actions → Dokploy)
+
+The workflow in [.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml) runs automatically on every push and pull request to `main`:
+
+1. **`verify`:** `npm ci`, `npm audit --omit=dev --audit-level=high`, `npm run lint`, `npm run typecheck`, `npm run build`, and `npm test`.
+2. **`docker`:** Validates `compose.dokploy.yaml`, builds the production Docker image, boots it against PostgreSQL 17, and verifies `/api/health` returns `{"ok":true,"status":"ready"}`.
+3. **`deploy`:** On `push` to `main` (after both `verify` and `docker` pass), triggers Dokploy via `DOKPLOY_WEBHOOK_URL`.
+
+To enable automatic deployment:
+1. In Dokploy, open your Ranga Estates service → **Deployments** / **Webhook URL** and copy the webhook URL.
+2. In GitHub, open **Settings → Secrets and variables → Actions → New repository secret**.
+3. Create secret **`DOKPLOY_WEBHOOK_URL`** with that webhook URL.
+
+---
+
+## 10. Updating, Rolling Back & Emergency Recovery
 
 - **Updating the application:**
   1. Take a pre-update backup (`bash deploy/backup.sh .env.dokploy ...`).
@@ -132,7 +147,7 @@ Expected readiness response (`HTTP 200`): `{"ok":true,"status":"ready"}`.
 
 ---
 
-## 10. Troubleshooting
+## 11. Troubleshooting
 
 - **`503` on `/api/health`:** PostgreSQL is unreachable, still starting, or `estate_state` is uninitialized. Check `docker compose logs db app`.
 - **`503 The application origin is misconfigured.`:** `ESTATE_PUBLIC_ORIGIN` does not match `https://estate.yourdomain.com` or includes a path/trailing slash.

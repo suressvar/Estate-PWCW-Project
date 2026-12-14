@@ -1,0 +1,124 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    name: Lint, Typecheck, Build & Unit Tests
+    runs-on: ubuntu-latest
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Run TypeScript typecheck
+        run: npm run typecheck
+
+      - name: Build Next.js production bundle
+        run: npm run build
+
+      - name: Run Vitest unit & handler suite
+        run: npm test
+
+  docker:
+    name: Docker Build & Healthcheck Verification
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate Dokploy Compose configuration
+        env:
+          POSTGRES_PASSWORD: ci-postgres-password
+          ESTATE_DB_PASSWORD: ci-estate-db-password
+          ESTATE_DOMAIN: ci.example.com
+          ESTATE_ADMIN_USERNAME: Admin
+          ESTATE_ADMIN_PASSWORD_HASH: ci-salt:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+          ESTATE_SESSION_SECRET: ci-session-secret-with-at-least-32-characters-long
+        run: docker compose -f compose.dokploy.yaml config -q
+
+      - name: Build production Docker image
+        run: docker build -t ranga-estates:ci .
+
+      - name: Smoke-test container startup and /api/health readiness
+        run: |
+          docker network create ci-estate-net
+          docker run -d --name ci-estate-db --network ci-estate-net \
+            -e POSTGRES_DB=estate \
+            -e POSTGRES_USER=postgres \
+            -e POSTGRES_PASSWORD=ci-postgres-password \
+            postgres:17-bookworm
+          for i in $(seq 1 20); do
+            if docker exec ci-estate-db pg_isready -U postgres -d estate >/dev/null 2>&1; then
+              break
+            fi
+            sleep 2
+          done
+          docker run -d --name ci-estate-app --network ci-estate-net -p 3000:3000 \
+            -e DATABASE_URL="postgresql://postgres:ci-postgres-password@ci-estate-db:5432/estate" \
+            -e ESTATE_PUBLIC_ORIGIN="http://127.0.0.1:3000" \
+            -e ESTATE_ADMIN_USERNAME="Admin" \
+            -e ESTATE_ADMIN_PASSWORD_HASH="ci-salt:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef" \
+            -e ESTATE_SESSION_SECRET="ci-session-secret-with-at-least-32-characters-long" \
+            ranga-estates:ci
+          for i in $(seq 1 25); do
+            if curl -fsS http://127.0.0.1:3000/api/health | grep -q '"status":"ready"'; then
+              echo "Healthcheck passed!"
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs ci-estate-app
+          exit 1
+
+      - name: Cleanup CI containers
+        if: always()
+        run: |
+          docker rm -f ci-estate-app ci-estate-db >/dev/null 2>&1 || true
+          docker network rm ci-estate-net >/dev/null 2>&1 || true
+
+  deploy:
+    name: Trigger Dokploy Production Deploy
+    needs: [verify, docker]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Dokploy deploy webhook
+        env:
+          DOKPLOY_WEBHOOK_URL: ${{ secrets.DOKPLOY_WEBHOOK_URL }}
+        run: |
+          if [ -z "$DOKPLOY_WEBHOOK_URL" ]; then
+            echo "DOKPLOY_WEBHOOK_URL secret is not configured; skipping automatic Dokploy trigger."
+            exit 0
+          fi
+          curl -fsS -X POST "$DOKPLOY_WEBHOOK_URL"
+          echo "Triggered Dokploy deployment."
