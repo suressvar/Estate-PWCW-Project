@@ -2,7 +2,7 @@ import { estateRoute } from "@/lib/estate-route";
 import { authenticateCredentials, createSession, SESSION_COOKIE, SESSION_SECONDS } from '@/lib/auth';
 import { readLimitedBody, RequestSizeError } from '@/lib/request-body';
 import { findActiveUserAccount } from '@/lib/users-data';
-import { publicOrigin } from '@/lib/public-origin';
+import { resolveClientIp, resolveRequestOrigin } from '@/lib/proxy-trust';
 import { getEstatePool } from '@/lib/storage/pool';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -78,12 +78,13 @@ async function clearAttempts(key: string): Promise<void> {
 
 export const POST = estateRoute(async function POST(request: NextRequest) {
   const origin = request.headers.get('origin');
-  const originBase = publicOrigin(request.nextUrl.origin);
+  const originBase = resolveRequestOrigin(request);
   if ((origin && origin !== originBase) || request.headers.get('sec-fetch-site') === 'cross-site') {
     return NextResponse.json({ error: 'Cross-site sign-in is not allowed.' }, { status: 403 });
   }
 
   const now = Date.now();
+  const clientIp = resolveClientIp(request);
 
   try {
     const raw = await readLimitedBody(request, 8192);
@@ -100,9 +101,10 @@ export const POST = estateRoute(async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Please enter both username and password.' }, { status: 400 });
     }
 
-    // Do not trust client-supplied proxy/IP headers for throttling.
+    // Always throttle by username; also throttle by trusted client IP when proxy hops > 0.
     const key = body.username.trim().toLowerCase();
-    if (await isRateLimited(key, now)) {
+    const ipKey = clientIp ? `ip:${clientIp}` : null;
+    if ((await isRateLimited(key, now)) || (ipKey && (await isRateLimited(ipKey, now)))) {
       return NextResponse.json({ error: 'Too many sign-in attempts. Try again in 15 minutes.' }, { status: 429 });
     }
 
@@ -116,10 +118,12 @@ export const POST = estateRoute(async function POST(request: NextRequest) {
 
     if (!authenticated) {
       await recordFailedAttempt(key, now);
+      if (ipKey) await recordFailedAttempt(ipKey, now);
       return NextResponse.json({ error: 'Invalid username or password.' }, { status: 401 });
     }
 
     await clearAttempts(key);
+    if (ipKey) await clearAttempts(ipKey);
     const response = NextResponse.json({
       success: true,
       username: authenticated.username,

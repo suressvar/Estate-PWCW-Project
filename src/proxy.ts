@@ -1,18 +1,22 @@
 import { getAdminUsername, readSession,SESSION_COOKIE } from '@/lib/auth';
 import { withEstateStorage } from '@/lib/db-storage';
 import { allowsEstatePage } from '@/lib/estate-access';
-import { publicOrigin } from '@/lib/public-origin';
+import { resolveClientIp, resolveRequestOrigin, isIpAllowed } from '@/lib/proxy-trust';
 import { resolveActiveSession } from '@/lib/session-server';
 import { readLimitedBody, RequestSizeError } from '@/lib/request-body';
 import { NextResponse,type NextRequest } from 'next/server';
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  if (pathname === '/api/health' || pathname === '/health/live' || pathname === '/health/ready') return NextResponse.next();
+  if (!isIpAllowed(resolveClientIp(request))) {
+    return new NextResponse('Access restricted.', { status: 403 });
+  }
   let originBase: string;
-  try { originBase = publicOrigin(request.nextUrl.origin); }
+  try { originBase = resolveRequestOrigin(request); }
   catch { return new NextResponse('The application origin is misconfigured.', { status: 503 }); }
   const session = readSession(request.cookies.get(SESSION_COOKIE)?.value);
-  if (pathname === '/api/auth/login' || pathname === '/api/health') return NextResponse.next();
+  if (pathname === '/api/auth/login') return NextResponse.next();
   if (!pathname.startsWith('/api/') && session) {
     const systemAdmin = !session.account && session.role === 'ADMIN' && session.username === getAdminUsername();
     const active = systemAdmin ? session : await withEstateStorage(() => resolveActiveSession(request)).catch(() => null);

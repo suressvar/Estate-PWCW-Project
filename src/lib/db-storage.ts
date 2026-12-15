@@ -100,15 +100,27 @@ function commit(state: Snapshot, data: EstateDatabase, reset = false) {
 
 export async function withEstateStorage<T>(work: () => T | Promise<T>): Promise<T> {
   if (requestStorage.getStore()) return work();
-  const active: Transaction = { state: parseSnapshot(await queryEstate(snapshotQuery)), aborted: false, reset: false };
-  return requestStorage.run(active, async () => {
-    const result = await work();
-    if (active.pending && (!(result instanceof Response) || result.ok)) {
-      verifyCommit(await queryEstate(commitQuery("$1::bigint", "$2::text::jsonb", "$3::boolean"),
-        [active.state.revision, JSON.stringify(active.pending), active.reset]));
+  const maxAttempts = 4;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const active: Transaction = { state: parseSnapshot(await queryEstate(snapshotQuery)), aborted: false, reset: false };
+    try {
+      return await requestStorage.run(active, async () => {
+        const result = await work();
+        if (active.pending && (!(result instanceof Response) || result.ok)) {
+          verifyCommit(await queryEstate(commitQuery("$1::bigint", "$2::text::jsonb", "$3::boolean"),
+            [active.state.revision, JSON.stringify(active.pending), active.reset]));
+        }
+        return result;
+      });
+    } catch (error) {
+      if (error instanceof EstateConflictError && attempt < maxAttempts) {
+        await new Promise((resolve) => setTimeout(resolve, 15 + Math.floor(Math.random() * 40)));
+        continue;
+      }
+      throw error;
     }
-    return result;
-  });
+  }
+  throw new EstateConflictError("Estate records changed in another request. Reload and try again.");
 }
 
 export function getDatabase(): EstateDatabase {

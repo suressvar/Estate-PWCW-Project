@@ -36,6 +36,10 @@ async function ensureDatabaseReady() {
 
 await ensureDatabaseReady();
 
+if (process.argv.includes("--migrate-only")) {
+  process.exit(0);
+}
+
 const port = process.env.PORT || "3000";
 const child = spawn(
   process.execPath,
