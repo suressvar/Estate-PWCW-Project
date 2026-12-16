@@ -1,5 +1,6 @@
 "use client";
 
+import { RangaLogoMark } from "@/components/ui/ranga-logo";
 import {
   BarChart3,
   BookOpen,
@@ -224,14 +225,14 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
         {/* Brand Header */}
         <div className="h-14 flex items-center justify-between px-4 border-b border-slate-200/90 shrink-0">
           <Link href="/" prefetch={false} className="flex items-center gap-2.5 group">
-            <div className="w-8 h-8 rounded-lg bg-[#174D3C] group-hover:bg-[#103C30] flex items-center justify-center text-white font-bold text-sm shadow-xs transition-colors">
-              R
+            <div className="w-8 h-8 rounded-lg bg-white border border-emerald-900/15 group-hover:border-[#174D3C]/40 flex items-center justify-center shadow-xs transition-colors p-1">
+              <RangaLogoMark className="w-full h-full" />
             </div>
             <div className="flex flex-col text-left">
-              <span className="font-bold text-sm tracking-tight text-slate-900 leading-none">
+              <span className="font-extrabold text-sm tracking-tight text-[#1E2621] leading-none">
                 RANGA ESTATES
               </span>
-              <span className="text-[10px] text-[#16805D] font-semibold tracking-wider uppercase mt-0.5">
+              <span className="text-[10px] text-[#164632] font-semibold tracking-widest uppercase mt-0.5">
                 ESTATE MANAGEMENT
               </span>
             </div>

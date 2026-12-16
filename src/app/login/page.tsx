@@ -1,6 +1,7 @@
 "use client";
 
-import { Eye, EyeOff, Lock, ShieldAlert, Trees, User } from "lucide-react";
+import { RangaLogoMark } from "@/components/ui/ranga-logo";
+import { Eye, EyeOff, Lock, ShieldAlert, User } from "lucide-react";
 import { useRouter } from "next/navigation";
 import React, { useState } from "react";
 
@@ -44,13 +45,18 @@ export default function LoginPage() {
     <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-4">
       <div className="w-full max-w-sm">
         {/* Brand Header */}
-        <div className="text-center space-y-2 mb-6">
-          <div className="inline-flex w-11 h-11 rounded-xl bg-[#174D3C] items-center justify-center text-white shadow-xs mx-auto">
-            <Trees className="w-5 h-5 text-emerald-200" />
+        <div className="text-center space-y-2.5 mb-6">
+          <div className="inline-flex w-16 h-16 rounded-2xl bg-white border border-emerald-900/15 items-center justify-center shadow-xs mx-auto p-2">
+            <RangaLogoMark className="w-full h-full" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">RANGA ESTATES</h1>
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#16805D] mt-0.5">
+            <h1 className="text-2xl font-extrabold tracking-[0.14em] text-[#1E2621] leading-none">
+              RANGA
+            </h1>
+            <p className="text-xs font-semibold tracking-[0.28em] text-[#164632] uppercase mt-1">
+              ESTATES
+            </p>
+            <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-500 mt-1.5">
               ESTATE MANAGEMENT
             </p>
           </div>

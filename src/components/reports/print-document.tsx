@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { RangaLogoMark } from "@/components/ui/ranga-logo";
 
 const inr = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const printAmount = (value: number) => inr.format(value);
@@ -24,7 +25,10 @@ export function PrintDocument({
   return (
     <article className={`print-document ${landscape ? "print-document-wide" : ""}`}>
       <header className="print-document-header">
-        <p>Ranga Estate &amp; PWCW</p>
+        <p className="inline-flex items-center gap-1.5">
+          <RangaLogoMark className="w-4 h-4 inline-block" />
+          <span>RANGA ESTATES — Estate Management</span>
+        </p>
         <h1>{title}</h1>
         {metadata.length > 0 && (
           <dl>{metadata.map(([label, value]) => (

@@ -5,8 +5,8 @@ import "./globals.css";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Estate - PWCW Management System",
-  description: "Plot, Crop, Water, and Labor Management Application",
+  title: "RANGA ESTATES — Estate Management",
+  description: "Plot-Wise and Crop-Wise Estate Management Application",
 };
 
 export default function RootLayout({
