@@ -49,9 +49,9 @@ export default function LoginPage() {
             <Trees className="w-5 h-5 text-emerald-200" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">Estate</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900">RANGA ESTATES</h1>
             <p className="text-[11px] font-semibold uppercase tracking-wider text-[#16805D] mt-0.5">
-              Enterprise PWCW Management ERP
+              ESTATE MANAGEMENT
             </p>
           </div>
         </div>
