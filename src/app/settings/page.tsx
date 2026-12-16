@@ -4,6 +4,7 @@ import { errorMessage as getErrorMessage } from "@/lib/errors";
 import { PageHeader } from "@/components/ui/page-header";
 import { PageContainer } from "@/components/ui/page-container";
 import { ContentCard } from "@/components/ui/content-card";
+import { BackupRestorePanel } from "@/components/settings/backup-restore-panel";
 import { AlertTriangle, CheckCircle, Database, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -103,6 +104,8 @@ export default function SettingsPage() {
           </div>
         </div>
       </ContentCard>
+
+      <BackupRestorePanel />
 
       {/* Success Notification Alert */}
       {success && (

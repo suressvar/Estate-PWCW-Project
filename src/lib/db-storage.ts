@@ -184,6 +184,15 @@ export function withTransaction<T>(work: () => T): T {
   }
 }
 
+export function markResetSnapshot() {
+  if (transaction) {
+    transaction.reset = true;
+    return;
+  }
+  const active = requestStorage.getStore();
+  if (active) active.reset = true;
+}
+
 export function resetAllData(): EstateDatabase {
   return withTransaction(() => {
     const data = structuredClone(emptyDatabaseState);
